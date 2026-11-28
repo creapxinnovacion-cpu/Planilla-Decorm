@@ -1,97 +1,92 @@
-# PLANILLA 2026 — Frontend UI React (Grupo Decorm)
+# Sistema Planillero Grupo Decorm 2026 (El Salvador)
 
-Sistema de Gestión de Nómina Quincenal para **Grupo Decorm (El Salvador)**, desarrollado bajo principios estrictos de **Clean Code**, separación de funciones (RBAC), confidencialidad de datos personales sensibles y motor de cálculo determinístico en servidor conectado a **Google Sheets** mediante **Google Apps Script (V8)**.
-
----
-
-## 1. Stack Tecnológico y Arquitectura
-
-- **Framework:** React 18 + Vite 6 + TypeScript (Modo estricto)
-- **Estilos:** Tailwind CSS con paleta corporativa y tipografía financiera optimizada
-- **Iconografía:** Lucide React
-- **Arquitectura de Software (Clean Architecture):**
-  - `src/domain/`: Reglas de negocio puras, motor de cálculo quincenal El Salvador 2026 (`PayrollCalcEngine`), conversor a letras en USD (`numeroALetrasUSD`), y matriz RBAC (`permissions.ts`).
-  - `src/types/`: Definición estricta de contratos, modelos de datos y esquemas de petición/respuesta.
-  - `src/services/`: Capa de infraestructura. Cliente HTTP `AppsScriptClient` (`POST text/plain;charset=utf-8`, `requestId` para idempotencia, HMAC token) y simulador en memoria `MockAppsScriptBackend`.
-  - `src/context/`: Gestión de estado de sesión (`AuthContext`) y operaciones de nómina (`PayrollContext`).
-  - `src/components/`: Componentes modulares reutilizables organizados por dominio funcional (`common`, `novedades`, `employees`, `planilla`, `boletas`, `dashboard`).
-  - `tests/`: Batería exhaustiva de pruebas unitarias, de carga/estrés y multisesión concurrente con **Vitest**.
+Sistema integral de gestión de nómina quincenal para **Grupo Decorm**, desarrollado en **React 18 + Vite + TypeScript + Tailwind CSS** conectado con **Google Sheets & Google Apps Script V8**.
 
 ---
 
-## 2. Roles, Credenciales Demo y Matriz de Permisos
+## 🚀 Características Principales
 
-El sistema cuenta con 4 roles preconfigurados según la especificación del SDD:
-
-| Usuario | Nombre | Rol | PIN Demo | Capacidades Principales |
-| :--- | :--- | :--- | :--- | :--- |
-| `manuel` | Manuel Ruiz Calvio | `owner` | `100001` | Aprobación final ejecutiva, cierre/reapertura de quincenas, baja lógica de personal, emisión de boletas, visión total. |
-| `rocio` | Rocío Maribel Salazar | `finanzas` | `200002` | Cálculo de nómina en servidor, verificación de controles en cero, dispersión bancaria (`Pagada`), boletas. |
-| `daniela` | Daniela Stephanie Flores | `asistente` | `300003` | Captura rápida de novedades (días, extras, comisiones, adelantos). Emisión de boletas PDF (en periodos aprobados). **Salarios enmascarados**. |
-| `cristian` | Cristian Cajul | `admin_tech` | `400004` | Auditoría de bitácora inmutable (`_LOG`), gestión de usuarios y parámetros técnicos. |
-
----
-
-## 3. Normativa Legal El Salvador 2026 Implementada
-
-1. **ISSS:** 3.00% empleado / 7.50% patronal con tope quincenal de \$500.00 (\$1,000.00 mensual).
-2. **AFP:** 7.25% empleado / 8.75% patronal sin tope de cotización (Ley Integral de Pensiones Art. 14).
-3. **INCAF:** 1.00% patronal aplicable cuando la empresa tiene 10 o más colaboradores activos (Grupo Decorm = 20 colaboradores).
-4. **ISR Quincenal (Decreto Ejecutivo N.º 10 de 2025):**
-   - **Tramo I:** Hasta \$275.00 exento (0%).
-   - **Tramo II:** \$275.01 a \$447.62 -> 10% sobre exceso de \$275.00 + \$8.83 cuota fija.
-   - **Tramo III:** \$447.63 a \$1,019.05 -> 20% sobre exceso de \$447.62 + \$30.00 cuota fija.
-   - **Tramo IV:** Más de \$1,019.05 -> 30% sobre exceso de \$1,019.05 + \$144.28 cuota fija.
-5. **Horas Extras:** Diurnas +100% recargo (2.0x) y Nocturnas +150% recargo (2.5x).
-6. **Redondeo `round2()` por concepto:** Evita el error acumulativo de centavos (ejemplo exacto: \$205.00 bruto − \$27.32 retenciones = **\$177.68 líquido exacto**).
-
----
-
-## 4. Conexión con Google Sheets y Google Apps Script
-
-El cliente (`AppsScriptClient.ts`) soporta dos modos conmutables al instante desde el botón de configuración (⚙️):
-1. **Modo Demo / Offline:** Utiliza el backend simulador fiel en memoria que ejecuta toda la lógica de `planilla_2026_appsscript.js`.
-2. **Modo Google Apps Script Live:** Conexión directa mediante `fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: ... })`.
-   - Utiliza `text/plain` para sortear preflight CORS y manejar redirecciones 302 de Google transparentemente.
-   - Incluye `requestId` único por petición para garantizar **idempotencia** contra la hoja `_TXN`.
+1. **Flujo de Planilla en 6 Pasos (Separación de Funciones)**:
+   - `Borrador` ➔ `Calculada` ➔ `Revisada` ➔ `Aprobada` (Firma Digital Manuel) ➔ `Pagada` ➔ `Cerrada` (Inmutable).
+2. **Grilla Rápida de Novedades (FastEditableGrid)**:
+   - Densidad optimizada (filas de 44px, navegación tipo Excel con `Tab` / `Enter`).
+   - Sticky header y columnas fijas, inputs sin borde invasivo y 4 estados de guardado en vivo (*Sin cambios*, *Guardando...*, *Guardado*, *Error*).
+   - Barra fija inferior con totales en tiempo real y botón de avance directo a cálculo.
+3. **Control y Descuentos de Ley Parametrizables**:
+   - Checkbox **Aplica ISSS** (3% laboral con tope quincenal $500, 7.5% patronal).
+   - Checkbox **Aplica AFP** (7.25% laboral Crecer/Confía, 8.75% patronal).
+   - Régimen de **Renta (ISR)**:
+     - Tabla general quincenal El Salvador 2026 (4 tramos de ley).
+     - Retención fija del 10% (Servicios Profesionales sin beneficios de ley).
+     - Exento ($0.00).
+4. **Roles y Autenticación con PIN Universal `123456`**:
+   - `owner` (**Manuel Ruiz Calvio**): Director General, aprobación ejecutiva, snapshot inmutable y cambio de PIN.
+   - `finanzas` (**Rocío Maribel Salazar**): Jefa de Finanzas, cálculo quincenal, novedades y cambio de PIN.
+   - `ventas` / `asistente` (**Daniela Stephanie Flores**): Operación de planilla, registro de empleados y captura de novedades.
+   - `admin_tech` (**Cristian Cajul**): Administración técnica, gestión de usuarios en `_USERS` y cambio de PIN.
+5. **Emisión de Boletas Oficiales en Media Carta**:
+   - Cumplimiento de normativa salvadoreña con firma digital, código de verificación hash `PLN-YYYY-MM-QX-EMPX-XXXX`, y línea de corte punteada.
+6. **Seguridad y Confidencialidad**:
+   - La URL de Google Apps Script se gestiona estrictamente vía variables de entorno (`.env.local`), aislada del código y nunca expuesta en pantalla.
 
 ---
 
-## 5. Pruebas Automatizadas
-
-El proyecto incluye 3 suites de pruebas automatizadas con **17 pruebas pasando al 100%**:
+## 🛠️ Instalación y Ejecución Local
 
 ```bash
-# Ejecutar todas las pruebas
+# 1. Instalar dependencias
+pnpm install
+
+# 2. Configurar variable de entorno
+cp .env.example .env.local
+# En .env.local colocar la URL de despliegue de Apps Script Web App:
+# VITE_APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec
+
+# 3. Iniciar entorno de desarrollo
+pnpm dev
+
+# 4. Ejecutar pruebas unitarias, de carga y multisesión
 pnpm test
 
-# Ejecutar pruebas unitarias de cálculo y permisos
-pnpm test tests/unit/calcEngine.test.ts
-pnpm test tests/unit/permissions.test.ts
-
-# Ejecutar pruebas de soporte de carga (Load / Stress)
-pnpm test:load
-
-# Ejecutar pruebas de multisesión y concurrencia
-pnpm test:multisession
-
-# Compilar para producción
+# 5. Compilar para producción
 pnpm build
 ```
 
-### Resumen de Pruebas:
-- **Unit Tests:** Valida el caso real de \$205.00 -> \$177.68, Tramo II de ISR con cuota fija de \$8.83, tope de ISSS en \$500.00, conversión de montos a letras en español y RBAC.
-- **Load & Stress Tests:** Evalúa ráfagas de 50 peticiones simultáneas, mutaciones masivas por lotes para 20 empleados, deduplicación de transacciones repetidas y tiempos de respuesta inferiores a 3 segundos.
-- **Multi-session Tests:** Verifica 4 sesiones simultáneas aisladas (Manuel, Rocío, Daniela, Cristian), previene ataques de elevación de privilegios, valida enmascaramiento estricto de salarios y comprueba el bloqueo automático de 15 minutos tras 5 intentos fallidos de PIN.
+---
+
+## 📁 Estructura del Proyecto
+
+```
+UI-React/
+├── backend/
+│   ├── planilla_2026_appsscript.js   # Backend completo para Google Apps Script
+│   └── sdd_planilla_grupo_decorm.md  # Especificación de Diseño de Software (SDD)
+├── src/
+│   ├── components/
+│   │   ├── auth/LoginView.tsx        # Acceso con PIN universal y selección rápida
+│   │   ├── common/Navbar.tsx         # Barra superior con roles y selector quincenal
+│   │   ├── novedades/FastEditableGrid.tsx # Grilla de alta velocidad tipo hoja de cálculo
+│   │   ├── employees/EmployeeTable.tsx    # Maestro de personal con checks de ley
+│   │   ├── planilla/PlanillaReviewView.tsx # Revisión y autorización de nómina
+│   │   └── boletas/BoletasView.tsx   # Previsualización e impresión de boletas
+│   ├── domain/
+│   │   ├── calcEngine.ts             # Motor de cálculo tributario y previsional SV 2026
+│   │   ├── permissions.ts            # Matriz RBAC y transiciones de estado
+│   │   └── numberToWords.ts          # Conversor de divisas USD a letras en español
+│   ├── services/
+│   │   ├── appsScriptClient.ts       # Cliente HTTP POST con requestId idempotente
+│   │   └── mockAppsScriptBackend.ts  # Simulador 100% offline para pruebas y demo
+│   └── types/
+│       ├── payroll.types.ts          # Contratos de datos de empleados y planillas
+│       └── api.types.ts              # Payloads de comunicación
+└── tests/
+    ├── unit/                         # Pruebas unitarias de cálculo y permisos
+    ├── load/                         # Pruebas de estrés y soporte de carga (100+ reqs)
+    ├── multisession/                 # Pruebas de concurrencia y aislamiento de roles
+    └── whitebox/                     # Pruebas de caja blanca de boletas PDF
+```
 
 ---
 
-## 6. Ejecución en Desarrollo
-
-```bash
-cd UI-React
-pnpm install
-pnpm dev
-```
-
-Abre tu navegador en `http://localhost:5173`.
+## 📜 Licencia
+Propiedad confidencial de **Grupo Decorm** · Todos los derechos reservados © 2026.
