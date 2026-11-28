@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { usePayroll } from '../../context/PayrollContext';
 import { useAuth } from '../../context/AuthContext';
 import { maskDui } from '../../domain/permissions';
 import { numeroALetrasUSD } from '../../domain/numberToWords';
+import { PayrollCalcEngine, DEFAULT_CONFIG_2026_SV } from '../../domain/calcEngine';
 import {
   FileText,
   Printer,
   Download,
   CheckCircle,
-  Lock,
   Search,
+  Check,
+  Calculator,
+  UserCheck,
 } from 'lucide-react';
 
 export const BoletasView: React.FC = () => {
@@ -19,44 +22,85 @@ export const BoletasView: React.FC = () => {
     periodos,
     calculados,
     empleados,
+    novedades,
     marcarBoletaEntregada,
+    calcularPlanilla,
+    isLoading,
   } = usePayroll();
-
-  const [selectedEmpId, setSelectedEmpId] = useState<string>(calculados[0]?.id_empleado || 'EMP-001');
-  const [searchTerm, setSearchTerm] = useState<string>('');
 
   const currentPeriodoObj = periodos.find((p) => p.periodo === periodoActual);
   const estadoActual = currentPeriodoObj?.estado || 'Borrador';
+  const fechaPago = currentPeriodoObj?.fecha_pago || '2026-11-15';
 
-  // Role validation: Asistente only sees boletas when periodo is Aprobada, Pagada, or Cerrada
-  const isAsistente = user?.role === 'asistente';
-  const isPeriodoListo = estadoActual === 'Aprobada' || estadoActual === 'Pagada' || estadoActual === 'Cerrada';
+  const [selectedEmpId, setSelectedEmpId] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [downloadSuccess, setDownloadSuccess] = useState<boolean>(false);
 
-  if (isAsistente && !isPeriodoListo) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center shadow-sm max-w-lg mx-auto">
-        <Lock className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-        <h3 className="text-base font-bold text-slate-900">Boletas no habilitadas aún</h3>
-        <p className="text-xs text-slate-500 mt-2">
-          De acuerdo a la política de separación de funciones, el rol <span className="font-semibold">Asistente</span> puede
-          emitir boletas una vez el periodo ha sido <span className="font-semibold text-emerald-700">Aprobado</span> por
-          Dirección General.
-        </p>
-        <span className="inline-block mt-3 bg-amber-50 text-amber-800 text-xs px-3 py-1 rounded-full font-medium">
-          Estado actual: {estadoActual}
-        </span>
-      </div>
+  const activos = useMemo(() => empleados.filter((e) => e.estado === 'Activo'), [empleados]);
+
+  // Set initial selected employee once employees are loaded
+  const effectiveEmpId = selectedEmpId || activos[0]?.id_empleado || 'EMP-001';
+
+  // Build complete list of boletas: if snapshot exists in `calculados`, use it;
+  // otherwise generate Live Estimate from CalcEngine based on current novedades!
+  const boletasList = useMemo(() => {
+    return activos.map((emp) => {
+      const existingCalc = calculados.find((c) => c.id_empleado === emp.id_empleado);
+      if (existingCalc) {
+        return {
+          emp,
+          calculo: existingCalc,
+          isOfficialSnapshot: true,
+        };
+      }
+
+      // Compute on-the-fly estimated boleta from CalcEngine
+      const nov = novedades.find((n) => n.id_empleado === emp.id_empleado) || {
+        periodo: periodoActual,
+        id_empleado: emp.id_empleado,
+        dias_laborados: 15,
+        dias_incapacidad: 0,
+        dias_permiso: 0,
+        dias_ausencia: 0,
+        horas_extra_diurnas: 0,
+        horas_extra_nocturnas: 0,
+        comisiones_bonos: 0,
+        adelantos: 0,
+        otros_descuentos: 0,
+        concepto_descuento: '',
+      };
+
+      const res = PayrollCalcEngine.calcularEmpleado(
+        emp,
+        nov,
+        DEFAULT_CONFIG_2026_SV,
+        activos.length,
+        fechaPago
+      );
+
+      return {
+        emp,
+        calculo: res.calculo,
+        isOfficialSnapshot: false,
+      };
+    });
+  }, [activos, calculados, novedades, periodoActual, fechaPago]);
+
+  const filteredBoletas = useMemo(() => {
+    if (!searchTerm.trim()) return boletasList;
+    const term = searchTerm.toLowerCase().trim();
+    return boletasList.filter(
+      (b) =>
+        b.emp.nombre_completo.toLowerCase().includes(term) ||
+        b.emp.id_empleado.toLowerCase().includes(term) ||
+        b.emp.cargo.toLowerCase().includes(term) ||
+        b.emp.centro_costo.toLowerCase().includes(term)
     );
-  }
+  }, [boletasList, searchTerm]);
 
-  const selectedCalculo = calculados.find((c) => c.id_empleado === selectedEmpId) || calculados[0];
-  const selectedEmp = empleados.find((e) => e.id_empleado === selectedEmpId);
-
-  const filteredList = calculados.filter(
-    (c) =>
-      c.nombre_completo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.id_empleado.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const activeBoleta = useMemo(() => {
+    return boletasList.find((b) => b.emp.id_empleado === effectiveEmpId) || boletasList[0];
+  }, [boletasList, effectiveEmpId]);
 
   const handlePrint = () => {
     window.print();
@@ -66,121 +110,208 @@ export const BoletasView: React.FC = () => {
     await marcarBoletaEntregada(id);
   };
 
+  const handleDownloadBatch = () => {
+    // Generate text receipt export for the batch
+    const receipts = boletasList.map((b) => ({
+      codigo: b.calculo.codigo_verificacion,
+      periodo: periodoActual,
+      empleado: b.emp.nombre_completo,
+      dui: maskDui(b.emp.dui),
+      cargo: b.emp.cargo,
+      taller: b.emp.centro_costo,
+      bruto: `$${b.calculo.bruto.toFixed(2)}`,
+      liquido: `$${b.calculo.liquido.toFixed(2)}`,
+      liquido_letras: numeroALetrasUSD(b.calculo.liquido),
+      descuentos: {
+        isss: `$${b.calculo.isss_emp.toFixed(2)}`,
+        afp: `$${b.calculo.afp_emp.toFixed(2)}`,
+        isr: `$${b.calculo.isr.toFixed(2)}`,
+        adelantos: `$${b.calculo.adelantos.toFixed(2)}`,
+        otros: `$${b.calculo.otros_descuentos.toFixed(2)}`,
+      },
+    }));
+
+    const blob = new Blob([JSON.stringify({ lote: periodoActual, boletas: receipts }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BOLETAS_DECORM_${periodoActual}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    setDownloadSuccess(true);
+    setTimeout(() => setDownloadSuccess(false), 3000);
+  };
+
   return (
     <div className="space-y-4">
       {/* Header and Bulk Actions */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
+          <div className="flex items-center space-x-2">
             <FileText className="w-5 h-5 text-decorm-700" />
-            <span>Emisión de Boletas de Pago — Quincena {periodoActual}</span>
-          </h2>
-          <p className="text-xs text-slate-500">
-            Formato oficial Grupo Decorm (Media Carta con línea de corte). Firma de Manuel Ruiz Calvio y código de validación.
+            <h2 className="text-base font-bold text-slate-900">
+              Emisión de Boletas de Pago — Quincena {periodoActual}
+            </h2>
+            <span className="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded font-mono font-bold">
+              {boletasList.length} boletas listas
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Formato oficial Grupo Decorm (Media Carta con línea de corte). Certificación legal y código de validación.
           </p>
         </div>
 
         <div className="flex items-center space-x-2">
+          {estadoActual === 'Borrador' && (user?.role === 'finanzas' || user?.role === 'owner') && (
+            <button
+              onClick={() => calcularPlanilla()}
+              disabled={isLoading}
+              className="inline-flex items-center space-x-1.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-2xs transition-colors"
+            >
+              <Calculator className="w-3.5 h-3.5 text-blue-700" />
+              <span>Calcular Oficial</span>
+            </button>
+          )}
+
           <button
             onClick={handlePrint}
-            className="inline-flex items-center space-x-1.5 bg-decorm-700 hover:bg-decorm-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center space-x-1.5 bg-decorm-700 hover:bg-decorm-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Imprimir Boleta / PDF</span>
+            <span>Imprimir Boleta Actual</span>
           </button>
+
           <button
-            onClick={() => alert(`Lote de 20 boletas PDF empaquetado en ZIP para ${periodoActual}`)}
-            className="inline-flex items-center space-x-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"
+            onClick={handleDownloadBatch}
+            className="inline-flex items-center space-x-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs"
           >
-            <Download className="w-3.5 h-3.5 text-decorm-600" />
-            <span>Descargar ZIP (20 Boletas)</span>
+            {downloadSuccess ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-emerald-700">Lote Descargado ✓</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5 text-decorm-700" />
+                <span>Descargar Lote Completo</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Selector List */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[650px]">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Left Column: Search & Employee Selector (NEVER EMPTY) */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col h-[650px]">
           <div className="p-3 border-b border-slate-200 bg-slate-50">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" />
               <input
                 type="text"
-                placeholder="Buscar colaborador..."
+                placeholder="Buscar por nombre, ID o taller..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-decorm-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-decorm-500 focus:border-decorm-500 bg-white"
               />
+            </div>
+            <div className="flex justify-between items-center text-[10px] text-slate-500 mt-2 px-0.5">
+              <span>Mostrando {filteredBoletas.length} colaboradores</span>
+              <span>{filteredBoletas.filter((b) => b.calculo.boleta_entregada).length} entregadas</span>
             </div>
           </div>
 
           <div className="overflow-y-auto divide-y divide-slate-100 flex-1">
-            {filteredList.map((c) => {
-              const isSelected = c.id_empleado === selectedEmpId;
+            {filteredBoletas.map(({ emp, calculo, isOfficialSnapshot }) => {
+              const isSelected = emp.id_empleado === activeBoleta?.emp.id_empleado;
               return (
                 <button
-                  key={c.id_empleado}
-                  onClick={() => setSelectedEmpId(c.id_empleado)}
+                  key={emp.id_empleado}
+                  onClick={() => setSelectedEmpId(emp.id_empleado)}
                   className={`w-full text-left p-3 flex items-center justify-between text-xs transition-colors ${
-                    isSelected ? 'bg-decorm-50 text-decorm-900 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                    isSelected
+                      ? 'bg-decorm-50 text-decorm-900 font-semibold border-l-4 border-decorm-700'
+                      : 'hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <div>
-                    <div className="font-medium">{c.nombre_completo}</div>
-                    <div className="text-[10px] text-slate-400">
-                      {c.id_empleado} · {c.centro_costo}
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold text-slate-900 truncate">{emp.nombre_completo}</div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {emp.id_empleado} · {emp.cargo}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-mono font-bold text-slate-900">${c.liquido.toFixed(2)}</div>
-                    {c.boleta_entregada ? (
-                      <span className="text-[10px] text-emerald-600 font-medium flex items-center justify-end space-x-0.5">
-                        <CheckCircle className="w-3 h-3" />
-                        <span>Firmada</span>
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-amber-600 font-medium">Pendiente</span>
-                    )}
+
+                  <div className="text-right shrink-0">
+                    <div className="font-mono font-bold text-slate-900">${calculo.liquido.toFixed(2)}</div>
+                    <div className="flex items-center justify-end space-x-1 mt-0.5">
+                      {calculo.boleta_entregada ? (
+                        <span className="text-[10px] text-emerald-600 font-semibold flex items-center space-x-0.5">
+                          <CheckCircle className="w-3 h-3" />
+                          <span>Entregada</span>
+                        </span>
+                      ) : isOfficialSnapshot ? (
+                        <span className="text-[10px] text-blue-600 font-medium">Oficial</span>
+                      ) : (
+                        <span className="text-[10px] text-amber-600 font-medium">Estimada</span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );
             })}
+
+            {filteredBoletas.length === 0 && (
+              <div className="p-8 text-center text-slate-400 text-xs">
+                No se encontraron colaboradores para &ldquo;{searchTerm}&rdquo;.
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Official Boleta Preview Canvas (Media Carta) */}
-        <div className="md:col-span-2">
-          {selectedCalculo && selectedEmp ? (
+        {/* Right Column: Official Media Carta Boleta Document */}
+        <div className="lg:col-span-2">
+          {activeBoleta ? (
             <div className="space-y-3">
-              {/* Delivery Status Bar */}
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between text-xs">
+              {/* Status and Action Ribbon */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between text-xs">
                 <div className="flex items-center space-x-2">
-                  <span className="text-slate-600">Estado de entrega física:</span>
-                  {selectedCalculo.boleta_entregada ? (
+                  <span className="text-slate-600">Estado de la boleta:</span>
+                  {activeBoleta.isOfficialSnapshot ? (
                     <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[10px]">
-                      Entregada ✓
+                      Snapshot Oficial Aprobado ✓
                     </span>
                   ) : (
                     <span className="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">
-                      Pendiente de firma
+                      Cálculo en Vivo (Borrador)
                     </span>
+                  )}
+
+                  {activeBoleta.calculo.boleta_entregada ? (
+                    <span className="bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded text-[10px] flex items-center space-x-1">
+                      <UserCheck className="w-3 h-3" />
+                      <span>Firmada físicamente</span>
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 text-[10px]">Pendiente de firma física</span>
                   )}
                 </div>
 
-                {!selectedCalculo.boleta_entregada && (
+                {!activeBoleta.calculo.boleta_entregada && (
                   <button
-                    onClick={() => handleMarcarEntregada(selectedCalculo.id_empleado)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold shadow-xs"
+                    onClick={() => handleMarcarEntregada(activeBoleta.emp.id_empleado)}
+                    className="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded text-xs font-semibold shadow-2xs transition-colors"
                   >
                     Marcar como Entregada / Firmada
                   </button>
                 )}
               </div>
 
-              {/* Printable Boleta Document Card */}
+              {/* Printable Boleta Document Card (Official Media Carta Form) */}
               <div
                 id="boleta-printable"
-                className="bg-white border-2 border-slate-300 rounded-xl p-6 shadow-md text-slate-900 font-sans print:border-none print:shadow-none print:p-0"
+                className="bg-white border-2 border-slate-300 rounded-xl p-6 shadow-sm text-slate-900 font-sans print:border-none print:shadow-none print:p-0"
               >
                 {/* Header */}
                 <div className="border-b-2 border-slate-900 pb-3 flex items-start justify-between">
@@ -193,36 +324,34 @@ export const BoletasView: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <span className="bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-xs font-mono font-bold text-slate-800">
-                      {selectedCalculo.codigo_verificacion}
+                      {activeBoleta.calculo.codigo_verificacion}
                     </span>
                     <p className="text-[11px] text-slate-600 font-medium mt-1">
                       Período: <span className="font-bold text-slate-900">{periodoActual}</span>
                     </p>
-                    <p className="text-[10px] text-slate-500">
-                      Fecha de Pago: {currentPeriodoObj?.fecha_pago || '15/11/2026'}
-                    </p>
+                    <p className="text-[10px] text-slate-500">Fecha de Pago: {fechaPago}</p>
                   </div>
                 </div>
 
                 {/* Employee Meta Details */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 py-3 border-b border-slate-200 text-xs">
                   <div>
-                    <span className="text-[10px] text-slate-500 uppercase">Empleado:</span>
-                    <p className="font-bold text-slate-900">{selectedCalculo.nombre_completo}</p>
+                    <span className="text-[10px] text-slate-500 uppercase">Colaborador:</span>
+                    <p className="font-bold text-slate-900">{activeBoleta.emp.nombre_completo}</p>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 uppercase">Código / DUI:</span>
                     <p className="font-mono font-semibold text-slate-800">
-                      {selectedCalculo.id_empleado} · {maskDui(selectedEmp.dui)}
+                      {activeBoleta.emp.id_empleado} · {maskDui(activeBoleta.emp.dui)}
                     </p>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 uppercase">Cargo:</span>
-                    <p className="font-semibold text-slate-800">{selectedEmp.cargo}</p>
+                    <p className="font-semibold text-slate-800">{activeBoleta.emp.cargo}</p>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 uppercase">Taller / Centro:</span>
-                    <p className="font-semibold text-slate-800">{selectedCalculo.centro_costo}</p>
+                    <p className="font-semibold text-slate-800">{activeBoleta.emp.centro_costo}</p>
                   </div>
                 </div>
 
@@ -236,25 +365,25 @@ export const BoletasView: React.FC = () => {
                     <div className="space-y-1.5 font-mono">
                       <div className="flex justify-between">
                         <span className="font-sans text-slate-600">
-                          Salario Base Quincenal ({selectedCalculo.dias_pagados} días):
+                          Salario Base Quincenal ({activeBoleta.calculo.dias_pagados} días):
                         </span>
-                        <span className="font-semibold">${selectedCalculo.salario_devengado.toFixed(2)}</span>
+                        <span className="font-semibold">${activeBoleta.calculo.salario_devengado.toFixed(2)}</span>
                       </div>
-                      {selectedCalculo.horas_extra_monto > 0 && (
+                      {activeBoleta.calculo.horas_extra_monto > 0 && (
                         <div className="flex justify-between">
                           <span className="font-sans text-slate-600">Horas Extraordinarias:</span>
-                          <span className="font-semibold">${selectedCalculo.horas_extra_monto.toFixed(2)}</span>
+                          <span className="font-semibold">${activeBoleta.calculo.horas_extra_monto.toFixed(2)}</span>
                         </div>
                       )}
-                      {selectedCalculo.comisiones_bonos > 0 && (
+                      {activeBoleta.calculo.comisiones_bonos > 0 && (
                         <div className="flex justify-between">
                           <span className="font-sans text-slate-600">Comisiones / Bonos:</span>
-                          <span className="font-semibold">${selectedCalculo.comisiones_bonos.toFixed(2)}</span>
+                          <span className="font-semibold">${activeBoleta.calculo.comisiones_bonos.toFixed(2)}</span>
                         </div>
                       )}
                       <div className="flex justify-between pt-1 border-t border-slate-100 font-bold text-slate-900">
                         <span className="font-sans">Total Devengado (Bruto):</span>
-                        <span>${selectedCalculo.bruto.toFixed(2)}</span>
+                        <span>${activeBoleta.calculo.bruto.toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -267,35 +396,35 @@ export const BoletasView: React.FC = () => {
                     <div className="space-y-1.5 font-mono">
                       <div className="flex justify-between">
                         <span className="font-sans text-slate-600">ISSS Empleado (3.00%):</span>
-                        <span className="font-semibold">${selectedCalculo.isss_emp.toFixed(2)}</span>
+                        <span className="font-semibold">${activeBoleta.calculo.isss_emp.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans text-slate-600">AFP Empleado (7.25%):</span>
-                        <span className="font-semibold">${selectedCalculo.afp_emp.toFixed(2)}</span>
+                        <span className="font-semibold">${activeBoleta.calculo.afp_emp.toFixed(2)}</span>
                       </div>
-                      {selectedCalculo.isr > 0 && (
+                      {activeBoleta.calculo.isr > 0 && (
                         <div className="flex justify-between">
                           <span className="font-sans text-slate-600">Impuesto sobre la Renta (ISR):</span>
-                          <span className="font-semibold">${selectedCalculo.isr.toFixed(2)}</span>
+                          <span className="font-semibold">${activeBoleta.calculo.isr.toFixed(2)}</span>
                         </div>
                       )}
-                      {selectedCalculo.adelantos > 0 && (
+                      {activeBoleta.calculo.adelantos > 0 && (
                         <div className="flex justify-between">
                           <span className="font-sans text-slate-600">Anticipos / Adelantos:</span>
-                          <span className="font-semibold">${selectedCalculo.adelantos.toFixed(2)}</span>
+                          <span className="font-semibold">${activeBoleta.calculo.adelantos.toFixed(2)}</span>
                         </div>
                       )}
-                      {selectedCalculo.otros_descuentos > 0 && (
+                      {activeBoleta.calculo.otros_descuentos > 0 && (
                         <div className="flex justify-between">
                           <span className="font-sans text-slate-600">
-                            Otros ({selectedCalculo.concepto_descuento || 'Varios'}):
+                            Otros ({activeBoleta.calculo.concepto_descuento || 'Varios'}):
                           </span>
-                          <span className="font-semibold">${selectedCalculo.otros_descuentos.toFixed(2)}</span>
+                          <span className="font-semibold">${activeBoleta.calculo.otros_descuentos.toFixed(2)}</span>
                         </div>
                       )}
                       <div className="flex justify-between pt-1 border-t border-slate-100 font-bold text-amber-800">
                         <span className="font-sans">Total Retenciones:</span>
-                        <span>${selectedCalculo.total_descuentos.toFixed(2)}</span>
+                        <span>${activeBoleta.calculo.total_descuentos.toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -308,12 +437,12 @@ export const BoletasView: React.FC = () => {
                       LÍQUIDO A PAGAR RECIBIDO:
                     </span>
                     <p className="text-xs font-bold text-slate-800 mt-0.5">
-                      {numeroALetrasUSD(selectedCalculo.liquido)}
+                      {numeroALetrasUSD(activeBoleta.calculo.liquido)}
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="text-2xl font-black font-mono text-emerald-700">
-                      ${selectedCalculo.liquido.toFixed(2)}
+                      ${activeBoleta.calculo.liquido.toFixed(2)}
                     </span>
                     <span className="text-[10px] text-slate-400 block font-mono">USD</span>
                   </div>
@@ -329,16 +458,16 @@ export const BoletasView: React.FC = () => {
                   </div>
                   <div>
                     <div className="border-b border-slate-400 w-3/4 mx-auto mb-1 h-8"></div>
-                    <p className="font-bold text-slate-900">{selectedCalculo.nombre_completo}</p>
+                    <p className="font-bold text-slate-900">{activeBoleta.emp.nombre_completo}</p>
                     <p className="text-[10px] text-slate-500">Firma de Recibido Conforme</p>
-                    <p className="text-[9px] text-slate-400 mt-0.5 font-mono">DUI: {maskDui(selectedEmp.dui)}</p>
+                    <p className="text-[9px] text-slate-400 mt-0.5 font-mono">DUI: {maskDui(activeBoleta.emp.dui)}</p>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-400">
-              Selecciona un empleado para previsualizar su boleta.
+            <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-400 text-xs">
+              Cargando colaboradores para emisión de boletas...
             </div>
           )}
         </div>

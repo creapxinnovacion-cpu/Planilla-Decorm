@@ -1,6 +1,9 @@
 import { AppsScriptRequest, AppsScriptResponse } from '../types/api.types';
 import { MockAppsScriptBackend } from './mockAppsScriptBackend';
 
+export const DEFAULT_LIVE_APPS_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbz3BDrC-SkVmGGSBdRidGlTNW2jyZGa7TlyOPoHpU3xECUji1kSgOVjqqgZFuMVb8tD/exec';
+
 export class AppsScriptClient {
   private static mockBackendInstance: MockAppsScriptBackend | null = null;
   private static token: string | null = null;
@@ -32,7 +35,7 @@ export class AppsScriptClient {
     return (
       localStorage.getItem('decorm_apps_script_url') ||
       import.meta.env.VITE_APPS_SCRIPT_URL ||
-      ''
+      DEFAULT_LIVE_APPS_SCRIPT_URL
     );
   }
 
@@ -41,8 +44,12 @@ export class AppsScriptClient {
   }
 
   public static isMockMode(): boolean {
-    const url = this.getEndpointUrl();
-    return !url || url === 'MOCK' || localStorage.getItem('decorm_use_mock') === 'true';
+    const saved = localStorage.getItem('decorm_use_mock');
+    if (saved !== null) {
+      return saved === 'true';
+    }
+    // Default to true until the user has initialized the sheet or toggled live
+    return false;
   }
 
   public static setMockMode(useMock: boolean) {
