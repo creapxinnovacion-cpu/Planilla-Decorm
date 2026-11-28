@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply antialiased bg-slate-100 text-slate-900;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #boleta-printable, #boleta-printable * {
+    visibility: visible;
+  }
+  #boleta-printable {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+  }
+}
