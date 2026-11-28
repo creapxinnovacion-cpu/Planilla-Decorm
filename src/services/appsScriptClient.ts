@@ -1,8 +1,8 @@
 import { AppsScriptRequest, AppsScriptResponse } from '../types/api.types';
 import { MockAppsScriptBackend } from './mockAppsScriptBackend';
 
-export const DEFAULT_LIVE_APPS_SCRIPT_URL =
-  'https://script.google.com/macros/s/AKfycbz3BDrC-SkVmGGSBdRidGlTNW2jyZGa7TlyOPoHpU3xECUji1kSgOVjqqgZFuMVb8tD/exec';
+// URL de despliegue obtenida de variables de entorno seguras (.env.local no versionado)
+export const DEFAULT_LIVE_APPS_SCRIPT_URL = '';
 
 export class AppsScriptClient {
   private static mockBackendInstance: MockAppsScriptBackend | null = null;
@@ -33,9 +33,9 @@ export class AppsScriptClient {
 
   public static getEndpointUrl(): string {
     return (
-      localStorage.getItem('decorm_apps_script_url') ||
       import.meta.env.VITE_APPS_SCRIPT_URL ||
-      DEFAULT_LIVE_APPS_SCRIPT_URL
+      localStorage.getItem('decorm_apps_script_url') ||
+      ''
     );
   }
 

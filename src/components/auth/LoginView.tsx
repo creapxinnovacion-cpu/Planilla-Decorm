@@ -10,7 +10,7 @@ interface LoginViewProps {
 export const LoginView: React.FC<LoginViewProps> = ({ onOpenConfig }) => {
   const { login, error, clearError, isLoading } = useAuth();
   const [username, setUsername] = useState<string>('manuel');
-  const [pin, setPin] = useState<string>('12356');
+  const [pin, setPin] = useState<string>('123456');
   const [showPin, setShowPin] = useState<boolean>(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -22,7 +22,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenConfig }) => {
     clearError();
     const cred = DEMO_CREDENTIALS[role];
     setUsername(cred.username);
-    setPin('12356');
+    setPin('123456');
   };
 
   return (
@@ -173,7 +173,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenConfig }) => {
                 </button>
               </div>
               <span className="block text-[11px] text-slate-400 mt-1 font-mono">
-                PIN asignado para todos los usuarios: <strong className="text-slate-700">12356</strong>
+                PIN universal asignado: <strong className="text-slate-700">123456</strong>
               </span>
             </div>
 

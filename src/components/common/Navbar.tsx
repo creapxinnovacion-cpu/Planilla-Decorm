@@ -191,15 +191,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
                 )}
               </div>
 
-              {/* Config button */}
-              <button
-                onClick={onOpenConfig}
-                aria-label="Configuración de conexión Apps Script"
-                title="Configuración de Conexión Apps Script"
-                className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
+              {/* Config button: Visible solo para roles autorizados (Manuel y Cristian) */}
+              {(user?.role === 'owner' || user?.role === 'admin_tech') && (
+                <button
+                  onClick={onOpenConfig}
+                  aria-label="Configuración de conexión Apps Script"
+                  title="Configuración de Conexión Apps Script (Técnica)"
+                  className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              )}
 
               {/* Cerrar Sesión Button: Programado para desloguear y volver a login */}
               <button
