@@ -2,6 +2,8 @@
  * API Contract Types for Google Apps Script Web App
  */
 
+import { UserRole } from './payroll.types';
+
 export interface AppsScriptRequest<T = any> {
   action: string;
   token?: string;
@@ -36,7 +38,7 @@ export interface LoginResponseData {
     userId: string;
     username: string;
     nombre: string;
-    role: 'owner' | 'finanzas' | 'asistente' | 'admin_tech';
+    role: UserRole;
     permissions: string[];
     canViewAmounts: boolean;
   };

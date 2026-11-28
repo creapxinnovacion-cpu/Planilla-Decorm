@@ -768,6 +768,8 @@ export class MockAppsScriptBackend {
       salario_mensual: Number(payload.salario_mensual || 0),
       afp: payload.afp || 'Crecer',
       aplica_isss: payload.aplica_isss || 'Sí',
+      aplica_afp: payload.aplica_afp || (payload.afp === 'Ninguna' ? 'No' : 'Sí'),
+      aplica_renta: payload.aplica_renta || 'Sí',
       estado: 'Activo',
       banco: payload.banco || 'Banco Agrícola',
       num_cuenta: payload.num_cuenta || '',

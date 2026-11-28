@@ -21,7 +21,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const DEMO_CREDENTIALS: Record<UserRole, { username: string; pin: string; name: string; title: string }> = {
   owner: { username: 'manuel', pin: '123456', name: 'Manuel Ruiz Calvio', title: 'Director General' },
   finanzas: { username: 'rocio', pin: '123456', name: 'Rocío Maribel Salazar', title: 'Jefa de Finanzas' },
-  asistente: { username: 'daniela', pin: '123456', name: 'Daniela Stephanie Flores', title: 'Asistente RRHH' },
+  asistente: { username: 'daniela', pin: '123456', name: 'Daniela Stephanie Flores', title: 'Ventas / Planilla' },
+  ventas: { username: 'daniela', pin: '123456', name: 'Daniela Stephanie Flores', title: 'Ventas / Planilla' },
   admin_tech: { username: 'cristian', pin: '123456', name: 'Cristian Cajul', title: 'Soporte Técnico' },
 };
 

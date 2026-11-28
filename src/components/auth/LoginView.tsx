@@ -103,7 +103,7 @@ export const LoginView: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate font-semibold">Daniela</div>
-                  <div className="text-[10px] text-slate-400 truncate">Asistente RRHH</div>
+                  <div className="text-[10px] text-slate-400 truncate">Ventas / Planilla</div>
                 </div>
               </button>
 

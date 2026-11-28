@@ -2,11 +2,11 @@
  * Types & Contracts for PLANILLA_2026 - Grupo Decorm (El Salvador)
  */
 
-export type UserRole = 'owner' | 'finanzas' | 'asistente' | 'admin_tech';
+export type UserRole = 'owner' | 'finanzas' | 'asistente' | 'admin_tech' | 'ventas';
 
 export type PeriodoEstado = 'Borrador' | 'Calculada' | 'Revisada' | 'Aprobada' | 'Pagada' | 'Cerrada';
 
-export type CentroCosto = 'Taller Central' | 'Santa Ana' | 'Sonsonate';
+export type CentroCosto = 'Administración' | 'Taller Central' | 'Santa Ana' | 'Sonsonate';
 
 export type TipoSalario = 'Mensual' | 'Quincenal' | 'Jornal';
 
@@ -34,8 +34,10 @@ export interface Empleado {
   centro_costo: CentroCosto;
   tipo_salario: TipoSalario;
   salario_mensual: number | null;
-  afp: 'Crecer' | 'Confia';
+  afp: 'Crecer' | 'Confia' | 'Ninguna' | string;
   aplica_isss: 'Sí' | 'No';
+  aplica_afp?: 'Sí' | 'No';
+  aplica_renta?: 'Sí' | 'No' | '10%';
   estado: EstadoEmpleado;
   banco: string;
   num_cuenta: string;

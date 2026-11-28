@@ -120,18 +120,35 @@ export class PayrollCalcEngine {
     // 3. Bruto
     const bruto = round2(salarioDevengado + horasExtraTotal + comisiones);
 
-    // 4. Retenciones Ley
+    // 4. Retenciones Ley (ISSS, AFP y Renta parametrizables por colaborador)
     const aplicaIsss = String(emp.aplica_isss || 'Sí').toLowerCase().startsWith('s');
     const topeIsssQuincenal = round2(cfg.tope_mensual_isss / 2); // 500.00
     const baseIsss = Math.min(bruto, topeIsssQuincenal);
-
     const isssEmp = aplicaIsss ? round2(baseIsss * cfg.tasa_isss_emp) : 0;
-    const afpEmp = round2(bruto * cfg.tasa_afp_emp);
-    const baseRenta = round2(Math.max(0, bruto - isssEmp - afpEmp));
 
-    // 5. ISR Quincenal
-    const isrCalc = PayrollCalcEngine.calcularISR(baseRenta, cfg.tabla_isr_quincenal);
-    const isr = isrCalc.impuesto;
+    const afpNombre = String(emp.afp || 'Confia').trim();
+    const aplicaAfp = emp.aplica_afp !== undefined
+      ? String(emp.aplica_afp).toLowerCase().startsWith('s')
+      : (afpNombre.toLowerCase() !== 'ninguna' && afpNombre !== 'No');
+    const afpEmp = aplicaAfp ? round2(bruto * cfg.tasa_afp_emp) : 0;
+
+    const rawRenta = String(emp.aplica_renta !== undefined ? emp.aplica_renta : 'Sí').trim();
+    let isr = 0;
+    let baseRenta = 0;
+
+    if (rawRenta.toLowerCase() === 'no' || rawRenta.toLowerCase() === 'exento') {
+      isr = 0;
+      baseRenta = 0;
+    } else if (rawRenta === '10%' || rawRenta.includes('10') || rawRenta.toLowerCase().includes('servicios')) {
+      // Retención directa del 10% (servicios profesionales o sin beneficios de ley)
+      isr = round2(bruto * 0.10);
+      baseRenta = bruto;
+    } else {
+      // 5. ISR Quincenal de Ley
+      baseRenta = round2(Math.max(0, bruto - isssEmp - afpEmp));
+      const isrCalc = PayrollCalcEngine.calcularISR(baseRenta, cfg.tabla_isr_quincenal);
+      isr = isrCalc.impuesto;
+    }
 
     // 6. Líquido
     const totalDescuentos = round2(isssEmp + afpEmp + isr + adelantos + otrosDescuentos);
@@ -139,8 +156,8 @@ export class PayrollCalcEngine {
 
     // 7. Cargas Patronales y Provisiones
     const isssPat = aplicaIsss ? round2(baseIsss * cfg.tasa_isss_pat) : 0;
-    const afpPat = round2(bruto * cfg.tasa_afp_pat);
-    const incafPat = totalActivos >= cfg.min_empleados_incaf ? round2(bruto * cfg.tasa_incaf_pat) : 0;
+    const afpPat = aplicaAfp ? round2(bruto * cfg.tasa_afp_pat) : 0;
+    const incafPat = (aplicaIsss || totalActivos >= cfg.min_empleados_incaf) ? round2(bruto * cfg.tasa_incaf_pat) : 0;
     const totalCargasPat = round2(isssPat + afpPat + incafPat);
 
     const refDate = new Date(fechaCalculo);

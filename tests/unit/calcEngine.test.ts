@@ -85,4 +85,38 @@ describe('PayrollCalcEngine - El Salvador 2026 (Unit Tests)', () => {
     const code = PayrollCalcEngine.generarCodigoVerificacion('2026-11-Q1', 'EMP-001', 177.68);
     expect(code).toMatch(/^PLN-2026-11-Q1-EMP001-[0-9A-F]{4}$/);
   });
+
+  it('Caso 7: Empleado con ISSS=No y AFP=No (Sin beneficios previsionales de ley)', () => {
+    const { calculo, patronal } = PayrollCalcEngine.calcularEmpleado(
+      { salario_mensual: 600, aplica_isss: 'No', aplica_afp: 'No', afp: 'Ninguna' },
+      { dias_laborados: 15 }
+    );
+    expect(calculo.bruto).toBe(300.0);
+    expect(calculo.isss_emp).toBe(0.0);
+    expect(calculo.afp_emp).toBe(0.0);
+    expect(patronal.isss_pat).toBe(0.0);
+    expect(patronal.afp_pat).toBe(0.0);
+  });
+
+  it('Caso 8: Empleado con Retención 10% Fija (Servicios Profesionales sin beneficios)', () => {
+    const { calculo } = PayrollCalcEngine.calcularEmpleado(
+      { salario_mensual: 1000, aplica_isss: 'No', aplica_afp: 'No', aplica_renta: '10%' },
+      { dias_laborados: 15 }
+    );
+    // Quincena: 1000/2 = 500 bruto
+    expect(calculo.bruto).toBe(500.0);
+    expect(calculo.isss_emp).toBe(0.0);
+    expect(calculo.afp_emp).toBe(0.0);
+    expect(calculo.isr).toBe(50.0); // 10% de 500 = 50
+    expect(calculo.liquido).toBe(450.0); // 500 - 50 = 450
+  });
+
+  it('Caso 9: Empleado con Renta=No (Exento de Renta)', () => {
+    const { calculo } = PayrollCalcEngine.calcularEmpleado(
+      { salario_mensual: 1200, aplica_renta: 'No' },
+      { dias_laborados: 15 }
+    );
+    expect(calculo.bruto).toBe(600.0);
+    expect(calculo.isr).toBe(0.0);
+  });
 });
