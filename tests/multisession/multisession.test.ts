@@ -200,4 +200,72 @@ describe('Multi-Session & Concurrency Security Testing', () => {
     expect(resLocked.ok).toBe(false);
     expect(resLocked.error).toContain('Cuenta bloqueada temporalmente');
   });
+
+  it('Multisesión 5: Login con PIN 12356, cambio de contraseña autorizado (Manuel, Rocío, Cristian) y logout', async () => {
+    const backend = new MockAppsScriptBackend();
+
+    // 1. Login universal con PIN 12356 para Manuel, Rocío, Daniela y Cristian
+    const usuarios = ['manuel', 'rocio', 'daniela', 'cristian'];
+    for (const u of usuarios) {
+      const logRes = await backend.handleRequest({
+        action: 'auth.login',
+        requestId: `pin12356-${u}`,
+        payload: { username: u, pin: '12356' },
+      });
+      expect(logRes.ok).toBe(true);
+      expect(logRes.data.user.username).toBe(u);
+    }
+
+    // 2. Cambio de PIN por Manuel (Autorizado)
+    const logManuel = await backend.handleRequest({
+      action: 'auth.login',
+      requestId: 'chg-m-1',
+      payload: { username: 'manuel', pin: '12356' },
+    });
+    const chgManuel = await backend.handleRequest({
+      action: 'auth.changePin',
+      token: logManuel.data.token,
+      requestId: 'chg-pin-manuel',
+      payload: { newPin: '889900' },
+    });
+    expect(chgManuel.ok).toBe(true);
+
+    // 3. Cambio de PIN por Rocío (Autorizado)
+    const logRocío = await backend.handleRequest({
+      action: 'auth.login',
+      requestId: 'chg-r-1',
+      payload: { username: 'rocio', pin: '12356' },
+    });
+    const chgRocío = await backend.handleRequest({
+      action: 'auth.changePin',
+      token: logRocío.data.token,
+      requestId: 'chg-pin-rocio',
+      payload: { newPin: '776655' },
+    });
+    expect(chgRocío.ok).toBe(true);
+
+    // 4. Cambio de PIN por Daniela (No autorizado -> Rechazado)
+    const logDaniela = await backend.handleRequest({
+      action: 'auth.login',
+      requestId: 'chg-d-1',
+      payload: { username: 'daniela', pin: '12356' },
+    });
+    const chgDaniela = await backend.handleRequest({
+      action: 'auth.changePin',
+      token: logDaniela.data.token,
+      requestId: 'chg-pin-daniela-hack',
+      payload: { newPin: '112233' },
+    });
+    expect(chgDaniela.ok).toBe(false);
+    expect(chgDaniela.code).toBe('FORBIDDEN');
+
+    // 5. Cierre de sesión (Logout)
+    const logoutRes = await backend.handleRequest({
+      action: 'auth.logout',
+      token: logManuel.data.token,
+      requestId: 'logout-manuel',
+    });
+    expect(logoutRes.ok).toBe(true);
+    expect(logoutRes.data.loggedOut).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   owner: [
     'auth.me',
     'auth.logout',
+    'auth.changePin',
     'empleados.list',
     'empleados.create',
     'empleados.update',
@@ -26,6 +27,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   finanzas: [
     'auth.me',
     'auth.logout',
+    'auth.changePin',
     'empleados.list',
     'empleados.create',
     'empleados.update',
@@ -65,6 +67,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   admin_tech: [
     'auth.me',
     'auth.logout',
+    'auth.changePin',
     'empleados.list',
     'periodos.list',
     'dashboard.get',

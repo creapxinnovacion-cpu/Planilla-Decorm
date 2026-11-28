@@ -11,6 +11,7 @@ interface AuthContextType {
   login: (username: string, pin: string) => Promise<boolean>;
   logout: () => void;
   switchDemoRole: (role: UserRole) => Promise<void>;
+  changePin: (newPin: string) => Promise<{ ok: boolean; error?: string }>;
   error: string | null;
   clearError: () => void;
 }
@@ -18,10 +19,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const DEMO_CREDENTIALS: Record<UserRole, { username: string; pin: string; name: string; title: string }> = {
-  owner: { username: 'manuel', pin: '100001', name: 'Manuel Ruiz Calvio', title: 'Director General (Aprobador Final)' },
-  finanzas: { username: 'rocio', pin: '200002', name: 'Rocío Maribel Salazar', title: 'Jefa de Finanzas (Cálculo & Pagos)' },
-  asistente: { username: 'daniela', pin: '300003', name: 'Daniela Stephanie Flores', title: 'Asistente RRHH (Novedades & Boletas)' },
-  admin_tech: { username: 'cristian', pin: '400004', name: 'Cristian Cajul', title: 'Soporte Técnico & Auditoría' },
+  owner: { username: 'manuel', pin: '12356', name: 'Manuel Ruiz Calvio', title: 'Director General' },
+  finanzas: { username: 'rocio', pin: '12356', name: 'Rocío Maribel Salazar', title: 'Jefa de Finanzas' },
+  asistente: { username: 'daniela', pin: '12356', name: 'Daniela Stephanie Flores', title: 'Asistente RRHH' },
+  admin_tech: { username: 'cristian', pin: '12356', name: 'Cristian Cajul', title: 'Soporte Técnico' },
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -31,9 +32,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [maskSalaries, setMaskSalaries] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Inicializar sesión por defecto con 'finanzas' o 'owner' para agilizar desarrollo y testing
   useEffect(() => {
-    const initDefaultSession = async () => {
+    const initSession = async () => {
       try {
         const savedToken = AppsScriptClient.getToken();
         if (savedToken) {
@@ -41,19 +41,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (res.ok && res.data) {
             setUser(res.data);
             setToken(savedToken);
-            setIsLoading(false);
-            return;
+          } else {
+            AppsScriptClient.setToken(null);
+            setToken(null);
+            setUser(null);
           }
         }
-        // Demo login automático por defecto: Manuel (Owner)
-        await switchDemoRole('owner');
       } catch (err: any) {
-        console.error('Error inicializando sesión:', err);
+        console.error('Error restaurando sesión:', err);
+        AppsScriptClient.setToken(null);
+        setToken(null);
+        setUser(null);
       } finally {
         setIsLoading(false);
       }
     };
-    initDefaultSession();
+    initSession();
   }, []);
 
   const login = async (username: string, pin: string): Promise<boolean> => {
@@ -101,6 +104,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const changePin = async (newPin: string): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await AppsScriptClient.execute('auth.changePin', { newPin });
+      if (res.ok) {
+        return { ok: true };
+      }
+      return { ok: false, error: res.error || 'No se pudo actualizar el PIN.' };
+    } catch (err: any) {
+      return { ok: false, error: err.message || 'Error al cambiar PIN.' };
+    }
+  };
+
   const toggleMaskSalaries = () => setMaskSalaries((prev) => !prev);
   const clearError = () => setError(null);
 
@@ -115,6 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         logout,
         switchDemoRole,
+        changePin,
         error,
         clearError,
       }}

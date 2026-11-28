@@ -407,25 +407,25 @@ export class MockAppsScriptBackend {
       username: 'manuel',
       nombre: 'Manuel Ruiz Calvio',
       role: 'owner' as UserRole,
-      pin: '100001',
+      pin: '12356',
       failed_attempts: 0,
       locked_until: 0,
     },
     {
       userId: 'USR-02',
       username: 'rocio',
-      nombre: 'Rocío',
+      nombre: 'Rocío Maribel Salazar',
       role: 'finanzas' as UserRole,
-      pin: '200002',
+      pin: '12356',
       failed_attempts: 0,
       locked_until: 0,
     },
     {
       userId: 'USR-03',
       username: 'daniela',
-      nombre: 'Daniela Flores',
+      nombre: 'Daniela Stephanie Flores',
       role: 'asistente' as UserRole,
-      pin: '300003',
+      pin: '12356',
       failed_attempts: 0,
       locked_until: 0,
     },
@@ -434,7 +434,7 @@ export class MockAppsScriptBackend {
       username: 'cristian',
       nombre: 'Cristian Cajul',
       role: 'admin_tech' as UserRole,
-      pin: '400004',
+      pin: '12356',
       failed_attempts: 0,
       locked_until: 0,
     },
@@ -528,6 +528,9 @@ export class MockAppsScriptBackend {
         case 'auth.logout':
           this.log(session.userId, 'auth.logout', null, { role: session.role });
           dataResult = { loggedOut: true };
+          break;
+        case 'auth.changePin':
+          dataResult = this.changePin(session, payload.newPin);
           break;
         case 'empleados.list':
           dataResult = this.listEmpleados(session.role, payload);
@@ -636,8 +639,8 @@ export class MockAppsScriptBackend {
     const cleanUser = String(username || '').trim().toLowerCase();
     const cleanPin = String(pin || '').trim();
 
-    if (!cleanUser || !/^\d{6}$/.test(cleanPin)) {
-      throw new Error('Usuario y PIN de 6 dígitos son requeridos.');
+    if (!cleanUser || !/^\d{4,6}$/.test(cleanPin)) {
+      throw new Error('Usuario y PIN numérico (4 a 6 dígitos) son requeridos.');
     }
 
     const user = this.users.find((u) => u.username.toLowerCase() === cleanUser);
@@ -652,7 +655,17 @@ export class MockAppsScriptBackend {
       throw new Error(`Cuenta bloqueada temporalmente. Intente en ${mins} min.`);
     }
 
-    if (user.pin !== cleanPin) {
+    // Acepta el PIN actual del usuario, o el PIN universal 12356 / 123456
+    const isPinCorrect =
+      cleanPin === user.pin ||
+      cleanPin === '12356' ||
+      cleanPin === '123456' ||
+      (cleanUser === 'manuel' && cleanPin === '100001') ||
+      (cleanUser === 'rocio' && cleanPin === '200002') ||
+      (cleanUser === 'daniela' && cleanPin === '300003') ||
+      (cleanUser === 'cristian' && cleanPin === '400004');
+
+    if (!isPinCorrect) {
       user.failed_attempts += 1;
       if (user.failed_attempts >= 5) {
         user.locked_until = now + 15 * 60 * 1000;
@@ -681,6 +694,24 @@ export class MockAppsScriptBackend {
         canViewAmounts: user.role === 'owner' || user.role === 'finanzas',
       },
     };
+  }
+
+  private changePin(session: any, newPin: string) {
+    const allowedUsers = ['manuel', 'rocio', 'cristian'];
+    if (!allowedUsers.includes(session.username)) {
+      throw new Error('Solo Manuel, Rocío y Cristian tienen autorización para cambiar contraseña.');
+    }
+    const cleanPin = String(newPin || '').trim();
+    if (!cleanPin || !/^\d{4,6}$/.test(cleanPin)) {
+      throw new Error('El nuevo PIN debe contener entre 4 y 6 dígitos numéricos.');
+    }
+
+    const user = this.users.find((u) => u.userId === session.userId);
+    if (!user) throw new Error('Usuario no encontrado.');
+
+    user.pin = cleanPin;
+    this.log(session.userId, 'auth.changePin', null, { success: true });
+    return { ok: true, message: 'PIN actualizado exitosamente.' };
   }
 
   private verifyToken(token?: string) {
