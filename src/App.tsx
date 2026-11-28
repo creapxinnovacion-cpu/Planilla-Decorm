@@ -64,7 +64,7 @@ const AppContent: React.FC = () => {
   return (
     <>
       {!user ? (
-        <LoginView onOpenConfig={() => setConfigOpen(true)} />
+        <LoginView />
       ) : (
         <MainLayout onOpenConfig={() => setConfigOpen(true)} />
       )}

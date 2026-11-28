@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth, DEMO_CREDENTIALS } from '../../context/AuthContext';
 import { UserRole } from '../../types/payroll.types';
-import { Building2, Shield, Lock, User, ArrowRight, Settings, Eye, EyeOff } from 'lucide-react';
+import { Building2, Shield, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
-interface LoginViewProps {
-  onOpenConfig: () => void;
-}
-
-export const LoginView: React.FC<LoginViewProps> = ({ onOpenConfig }) => {
+export const LoginView: React.FC = () => {
   const { login, error, clearError, isLoading } = useAuth();
   const [username, setUsername] = useState<string>('manuel');
   const [pin, setPin] = useState<string>('123456');
@@ -193,21 +189,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenConfig }) => {
             </button>
           </form>
 
-          {/* Config Shortcut */}
-          <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-            <span className="flex items-center space-x-1">
+          {/* Security Footer */}
+          <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-center text-xs text-slate-500">
+            <span className="flex items-center space-x-1.5 text-slate-600 font-medium">
               <Shield className="w-3.5 h-3.5 text-decorm-700" />
-              <span>Autenticación HMAC-SHA256</span>
+              <span>Autenticación Segura · Grupo Decorm 2026</span>
             </span>
-
-            <button
-              type="button"
-              onClick={onOpenConfig}
-              className="inline-flex items-center space-x-1 text-decorm-700 hover:text-decorm-800 font-semibold"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>Configuración</span>
-            </button>
           </div>
         </div>
       </div>

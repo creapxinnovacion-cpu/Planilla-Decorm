@@ -32,15 +32,12 @@ export class AppsScriptClient {
   }
 
   public static getEndpointUrl(): string {
-    return (
-      import.meta.env.VITE_APPS_SCRIPT_URL ||
-      localStorage.getItem('decorm_apps_script_url') ||
-      ''
-    );
+    // La URL se maneja estricta y exclusivamente desde variables de entorno (.env.local)
+    return import.meta.env.VITE_APPS_SCRIPT_URL || '';
   }
 
-  public static setEndpointUrl(url: string) {
-    localStorage.setItem('decorm_apps_script_url', url.trim());
+  public static setEndpointUrl(_url: string) {
+    // No-op por seguridad: la URL nunca se persiste en almacenamiento local del navegador
   }
 
   public static isMockMode(): boolean {
