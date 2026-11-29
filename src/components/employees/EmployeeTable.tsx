@@ -37,8 +37,8 @@ export const EmployeeTable: React.FC = () => {
   };
 
   const handleBaja = async (emp: Empleado) => {
-    if (user?.role !== 'owner') {
-      alert('Solo el Propietario (Manuel Ruiz Calvio) puede dar de baja lógica a un empleado.');
+    if (user?.role !== 'owner' && user?.role !== 'ventas' && user?.role !== 'asistente' && user?.role !== 'finanzas') {
+      alert('No tienes autorización para dar de baja a un empleado.');
       return;
     }
     if (window.confirm(`¿Dar de baja lógica a ${emp.nombre_completo}? El historial se preservará intacto.`)) {
@@ -231,7 +231,7 @@ export const EmployeeTable: React.FC = () => {
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    {emp.estado === 'Activo' && user?.role === 'owner' && (
+                    {emp.estado === 'Activo' && (user?.role === 'owner' || user?.role === 'ventas' || user?.role === 'asistente' || user?.role === 'finanzas') && (
                       <button
                         onClick={() => handleBaja(emp)}
                         title="Baja lógica"

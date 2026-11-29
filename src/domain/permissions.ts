@@ -54,7 +54,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   asistente: [
     'auth.me',
     'auth.logout',
-    'empleados.list', // lectura limitada (sin montos)
+    'empleados.list',
+    'empleados.create',
+    'empleados.update',
+    'empleados.baja',
     'periodos.list',
     'novedades.list',
     'novedades.upsert',
@@ -70,6 +73,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'empleados.list',
     'empleados.create',
     'empleados.update',
+    'empleados.baja',
     'periodos.list',
     'novedades.list',
     'novedades.upsert',

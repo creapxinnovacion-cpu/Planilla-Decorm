@@ -28,7 +28,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSav
     setTestResult(null);
     try {
       if (isMock) {
-        setTestResult({ ok: true, message: 'Simulador Local Offline activo. No requiere conexión a Google Sheets.' });
+        setTestResult({ ok: true, message: 'Simulador Local Offline activo..' });
       } else {
         const targetUrl = AppsScriptClient.getEndpointUrl();
         if (!targetUrl) {
@@ -50,7 +50,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSav
         }
       }
     } catch (err: any) {
-      setTestResult({ ok: false, message: `Error de red al conectar con Google Sheets: ${err.message}` });
+      setTestResult({ ok: false, message: `Error de red al conectar : ${err.message}` });
     } finally {
       setIsTesting(false);
     }
@@ -130,7 +130,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSav
             <p className="text-[11px] text-slate-500">
               {isMock
                 ? 'Operando con el motor de cálculo y base de datos local en memoria.'
-                : 'Conectando con Google Sheets mediante las credenciales configuradas en el entorno.'}
+                : 'Conectando  mediante las credenciales configuradas en el entorno.'}
             </p>
           </div>
 
@@ -148,9 +148,8 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, onSav
 
             {testResult && (
               <div
-                className={`mt-2.5 p-2.5 rounded-lg text-[11px] font-medium flex items-start space-x-2 ${
-                  testResult.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
-                }`}
+                className={`mt-2.5 p-2.5 rounded-lg text-[11px] font-medium flex items-start space-x-2 ${testResult.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
+                  }`}
               >
                 <span>{testResult.ok ? '✓' : '✗'}</span>
                 <span>{testResult.message}</span>

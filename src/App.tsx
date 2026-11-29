@@ -41,7 +41,7 @@ const MainLayout: React.FC<{ onOpenConfig: () => void }> = ({ onOpenConfig }) =>
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500">
-        Grupo Decorm © 2026 · Sistema Planillero Quincenal · Conectado con Google Sheets & Apps Script V8
+        Grupo Decorm © 2026 · Sistema Planillero Quincenal ·
       </footer>
     </div>
   );

@@ -18,13 +18,18 @@ describe('Permissions & RBAC Rules (Unit Tests)', () => {
     expect(canExecuteAction('finanzas', 'novedades.upsert')).toBe(true);
     expect(canExecuteAction('finanzas', 'boletas.data')).toBe(true);
 
-    // Asistente (Daniela)
+    // Asistente / Ventas (Daniela con CRUD completo de empleados)
     expect(canExecuteAction('asistente', 'novedades.upsert')).toBe(true);
     expect(canExecuteAction('asistente', 'boletas.data')).toBe(true);
     expect(canExecuteAction('asistente', 'boletas.marcarEntregada')).toBe(true);
     expect(canExecuteAction('asistente', 'planilla.calcular')).toBe(false); // No puede calcular
     expect(canExecuteAction('asistente', 'planilla.setEstado')).toBe(false); // No puede cambiar estado
-    expect(canExecuteAction('asistente', 'empleados.baja')).toBe(false);
+    expect(canExecuteAction('asistente', 'empleados.create')).toBe(true);
+    expect(canExecuteAction('asistente', 'empleados.update')).toBe(true);
+    expect(canExecuteAction('asistente', 'empleados.baja')).toBe(true);
+    expect(canExecuteAction('ventas', 'empleados.create')).toBe(true);
+    expect(canExecuteAction('ventas', 'empleados.update')).toBe(true);
+    expect(canExecuteAction('ventas', 'empleados.baja')).toBe(true);
 
     // Admin Tech
     expect(canExecuteAction('admin_tech', 'log.list')).toBe(true);

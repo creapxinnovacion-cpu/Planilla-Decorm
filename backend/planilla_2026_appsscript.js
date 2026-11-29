@@ -85,7 +85,7 @@ const PERMISSIONS = {
   ],
   ventas: [
     'auth.me', 'auth.logout',
-    'empleados.list', 'empleados.create', 'empleados.update',
+    'empleados.list', 'empleados.create', 'empleados.update', 'empleados.baja',
     'periodos.list',
     'novedades.list', 'novedades.upsert', 'novedades.batch', 'novedades.copiarAnterior',
     'planilla.calcular', 'planilla.get', 'planilla.setEstado',
@@ -95,7 +95,7 @@ const PERMISSIONS = {
   asistente: [
     'auth.me', 'auth.logout',
     // auth.changePin explícitamente omitido -> devuelve FORBIDDEN para Daniela
-    'empleados.list', 'empleados.create', 'empleados.update',
+    'empleados.list', 'empleados.create', 'empleados.update', 'empleados.baja',
     'periodos.list',
     'novedades.list', 'novedades.upsert', 'novedades.batch', 'novedades.copiarAnterior',
     'planilla.calcular', 'planilla.get',

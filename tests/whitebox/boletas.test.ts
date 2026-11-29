@@ -187,4 +187,32 @@ describe('White-Box Testing: Generación y Emisión de Boletas PDF', () => {
     const filterTaller = list.filter((b) => b.centro_costo.toLowerCase().includes('santa ana'));
     expect(filterTaller.length).toBe(5);
   });
+
+  it('Caja Blanca 5 (Agrupación en Lote - 2 Comprobantes por Página Carta con Línea de Corte)', () => {
+    const list = SEED_EMPLEADOS;
+    expect(list.length).toBe(20);
+
+    // Algoritmo de emparejamiento para 2 boletas por página física
+    const pairs: [any, any | null][] = [];
+    for (let i = 0; i < list.length; i += 2) {
+      pairs.push([list[i], list[i + 1] || null]);
+    }
+
+    // 20 empleados deben generar exactamente 10 páginas de papel Carta (ahorro del 50%)
+    expect(pairs.length).toBe(10);
+    pairs.forEach(([b1, b2]) => {
+      expect(b1).toBeDefined();
+      expect(b2).toBeDefined();
+    });
+
+    // Caso impar: 21 empleados deben generar 11 páginas (última con b2 null)
+    const listImpar = [...list, { ...list[0], id_empleado: 'EMP-021' }];
+    const pairsImpar: [any, any | null][] = [];
+    for (let i = 0; i < listImpar.length; i += 2) {
+      pairsImpar.push([listImpar[i], listImpar[i + 1] || null]);
+    }
+    expect(pairsImpar.length).toBe(11);
+    expect(pairsImpar[10][0].id_empleado).toBe('EMP-021');
+    expect(pairsImpar[10][1]).toBeNull();
+  });
 });

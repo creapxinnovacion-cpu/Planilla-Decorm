@@ -77,9 +77,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
                   ) : (
                     <span
                       className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-medium"
-                      title="Conectado a Google Sheets Apps Script"
+                      title="Conectado a Apps Script"
                     >
-                      GOOGLE SHEETS
+
                     </span>
                   )}
                 </div>
@@ -93,33 +93,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
             <nav className="hidden lg:flex items-center space-x-1 shrink-0">
               <button
                 onClick={() => setActiveTab('wizard')}
-                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
-                  activeTab === 'wizard' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${activeTab === 'wizard' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Ciclo Quincenal
               </button>
               <button
                 onClick={() => setActiveTab('empleados')}
-                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
-                  activeTab === 'empleados' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${activeTab === 'empleados' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Personal (20)
               </button>
               <button
                 onClick={() => setActiveTab('boletas')}
-                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
-                  activeTab === 'boletas' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${activeTab === 'boletas' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Boletas PDF
               </button>
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
-                  activeTab === 'dashboard' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${activeTab === 'dashboard' ? 'bg-decorm-50 text-decorm-700' : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Dashboard
               </button>
@@ -152,11 +148,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
                 onClick={toggleMaskSalaries}
                 aria-label={maskSalaries ? 'Mostrar montos' : 'Enmascarar salarios para reunión o proyección'}
                 title={maskSalaries ? 'Mostrar montos' : 'Enmascarar salarios (Modo Privacidad ••••)'}
-                className={`p-2 rounded-lg border text-sm flex items-center transition-all ${
-                  maskSalaries
-                    ? 'bg-amber-50 border-amber-300 text-amber-700 ring-2 ring-amber-200'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
+                className={`p-2 rounded-lg border text-sm flex items-center transition-all ${maskSalaries
+                  ? 'bg-amber-50 border-amber-300 text-amber-700 ring-2 ring-amber-200'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
               >
                 {maskSalaries ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -165,8 +160,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
               <button
                 onClick={refreshAll}
                 disabled={isLoading}
-                aria-label="Sincronizar datos con Google Sheets"
-                title="Sincronizar con Google Sheets"
+                aria-label="Sincronizar datos"
+                title="Sincronizando"
                 className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-decorm-600' : ''}`} />
