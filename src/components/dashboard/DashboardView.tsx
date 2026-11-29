@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePayroll } from '../../context/PayrollContext';
 import { useAuth } from '../../context/AuthContext';
-import { formatCurrency } from '../../domain/permissions';
+import { formatCurrency, canRoleViewSalaries } from '../../domain/permissions';
 import { AppsScriptClient } from '../../services/appsScriptClient';
 import { AuditLogEntry } from '../../types/payroll.types';
 import {
@@ -14,11 +14,11 @@ import {
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
-  const { user, maskSalaries } = useAuth();
+  const { user } = useAuth();
   const { periodoActual, periodos, calculados, patronales, resumen, empleados } = usePayroll();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
 
-  const canSeeSalaries = (user?.role === 'owner' || user?.role === 'finanzas') && !maskSalaries;
+  const canSeeSalaries = user ? canRoleViewSalaries(user.role) : false;
 
   useEffect(() => {
     if (user?.role === 'admin_tech' || user?.role === 'owner') {

@@ -15,8 +15,14 @@ export const EmployeeTable: React.FC = () => {
   const [statusMsg, setStatusMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const canSeeSalaries = user ? canRoleViewSalaries(user.role) : false;
-  const canManage = user?.role === 'owner' || user?.role === 'finanzas' || user?.role === 'ventas' || user?.role === 'asistente';
+  const [formDui, setFormDui] = useState<string>('');
+
+  const userRole = String(user?.role || '').toLowerCase().trim();
+  const canSeeSalaries = user ? canRoleViewSalaries(userRole) : false;
+  // Daniela (ventas/asistente), Manuel (owner) y Rocío (finanzas) pueden crear y editar
+  const canManage = ['owner', 'finanzas', 'ventas', 'asistente'].includes(userRole);
+  // Eliminación o baja lógica restringida exclusivamente a Manuel (owner) y Rocío (finanzas)
+  const canDelete = userRole === 'owner' || userRole === 'finanzas';
 
   const filtered = empleados.filter((emp) => {
     if (filterTaller !== 'TODOS' && emp.centro_costo !== filterTaller) return false;
@@ -26,19 +32,21 @@ export const EmployeeTable: React.FC = () => {
 
   const handleOpenCreate = () => {
     setEditingEmp(null);
+    setFormDui('');
     setStatusMsg(null);
     setModalOpen(true);
   };
 
   const handleOpenEdit = (emp: Empleado) => {
     setEditingEmp(emp);
+    setFormDui(emp.dui || '');
     setStatusMsg(null);
     setModalOpen(true);
   };
 
   const handleBaja = async (emp: Empleado) => {
-    if (user?.role !== 'owner' && user?.role !== 'ventas' && user?.role !== 'asistente' && user?.role !== 'finanzas') {
-      alert('No tienes autorización para dar de baja a un empleado.');
+    if (!canDelete) {
+      alert('Operación restringida: Solo Manuel (Director General) y Rocío (Finanzas) tienen autorización para dar de baja o eliminar registros.');
       return;
     }
     if (window.confirm(`¿Dar de baja lógica a ${emp.nombre_completo}? El historial se preservará intacto.`)) {
@@ -231,10 +239,10 @@ export const EmployeeTable: React.FC = () => {
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    {emp.estado === 'Activo' && (user?.role === 'owner' || user?.role === 'ventas' || user?.role === 'asistente' || user?.role === 'finanzas') && (
+                    {emp.estado === 'Activo' && canDelete && (
                       <button
                         onClick={() => handleBaja(emp)}
-                        title="Baja lógica"
+                        title="Baja lógica (Solo Manuel y Rocío)"
                         className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50"
                       >
                         <UserX className="w-3.5 h-3.5" />
@@ -268,17 +276,31 @@ export const EmployeeTable: React.FC = () => {
                   name="nombre_completo"
                   defaultValue={editingEmp?.nombre_completo || ''}
                   required
+                  maxLength={80}
                   placeholder="ej. Cristian Alejandro Cajul Blanco"
+                  onChange={(e) => {
+                    e.target.value = e.target.value.replace(/[<>"'`/\\]/g, '').slice(0, 80);
+                  }}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-decorm-500 focus:border-decorm-500 bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-slate-700 font-semibold mb-1">DUI *</label>
+                  <label className="block text-slate-700 font-semibold mb-1">DUI (00000000-0) *</label>
                   <input
                     name="dui"
-                    defaultValue={editingEmp?.dui || ''}
+                    value={formDui}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+                      if (digits.length > 8) {
+                        setFormDui(`${digits.slice(0, 8)}-${digits.slice(8)}`);
+                      } else {
+                        setFormDui(digits);
+                      }
+                    }}
+                    maxLength={10}
+                    inputMode="numeric"
                     placeholder="00000000-0"
                     required
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono"
@@ -289,7 +311,11 @@ export const EmployeeTable: React.FC = () => {
                   <input
                     name="nit"
                     defaultValue={editingEmp?.nit || ''}
-                    placeholder="Opcional"
+                    placeholder="Solo dígitos y guiones"
+                    maxLength={17}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/[^\d-]/g, '').slice(0, 17);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono"
                   />
                 </div>
@@ -316,6 +342,10 @@ export const EmployeeTable: React.FC = () => {
                     defaultValue={editingEmp?.cargo || ''}
                     placeholder="ej. Bodega, Operario, Gerente"
                     required
+                    maxLength={50}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/[<>"'`/\\]/g, '').slice(0, 50);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5"
                   />
                 </div>
@@ -328,9 +358,14 @@ export const EmployeeTable: React.FC = () => {
                     name="salario_mensual"
                     type="number"
                     step="0.01"
-                    min="1.00"
+                    min="0.01"
                     defaultValue={editingEmp?.salario_mensual || 408.8}
                     required
+                    onKeyDown={(e) => {
+                      if (['-', '+', 'e', 'E'].includes(e.key)) {
+                        e.preventDefault();
+                      }
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-semibold"
                   />
                 </div>
@@ -399,6 +434,10 @@ export const EmployeeTable: React.FC = () => {
                   <input
                     name="banco"
                     defaultValue={editingEmp?.banco || 'Banco Agrícola'}
+                    maxLength={40}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/[<>"'`/\\]/g, '').slice(0, 40);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5"
                   />
                 </div>
@@ -407,7 +446,11 @@ export const EmployeeTable: React.FC = () => {
                   <input
                     name="num_cuenta"
                     defaultValue={editingEmp?.num_cuenta || ''}
-                    placeholder="Opcional"
+                    placeholder="Solo números y guiones"
+                    maxLength={30}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/[^\d-]/g, '').slice(0, 30);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono"
                   />
                 </div>

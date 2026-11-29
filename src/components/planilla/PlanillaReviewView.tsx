@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { usePayroll } from '../../context/PayrollContext';
 import { useAuth } from '../../context/AuthContext';
-import { formatCurrency } from '../../domain/permissions';
+import { formatCurrency, canRoleViewSalaries } from '../../domain/permissions';
 import {
   ShieldAlert,
   CheckCircle,
@@ -10,11 +10,11 @@ import {
 } from 'lucide-react';
 
 export const PlanillaReviewView: React.FC = () => {
-  const { user, maskSalaries } = useAuth();
+  const { user } = useAuth();
   const { periodoActual, calculados, patronales, controles, resumen } = usePayroll();
   const [tabView, setTabView] = useState<'empleados' | 'patronal'>('empleados');
 
-  const canSeeSalaries = (user?.role === 'owner' || user?.role === 'finanzas') && !maskSalaries;
+  const canSeeSalaries = user ? canRoleViewSalaries(user.role) : false;
 
   if (calculados.length === 0) {
     return (

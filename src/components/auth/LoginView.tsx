@@ -138,8 +138,16 @@ export const LoginView: React.FC = () => {
                 <input
                   type="text"
                   required
+                  autoComplete="username"
+                  maxLength={25}
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    const clean = e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 25);
+                    setUsername(clean);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ') e.preventDefault();
+                  }}
                   placeholder="ej: manuel, rocio, daniela, cristian"
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-1 focus:ring-decorm-500 focus:border-decorm-500 bg-white"
                 />
@@ -148,16 +156,38 @@ export const LoginView: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                PIN de Acceso (Numérico)
+                PIN de Acceso (Solo 6 dígitos numéricos)
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type={showPin ? 'text' : 'password'}
                   required
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  autoComplete="one-time-code"
                   value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  placeholder="PIN numérico"
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    setPin(clean);
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      !/^\d$/.test(e.key) &&
+                      !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key) &&
+                      !e.ctrlKey &&
+                      !e.metaKey
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                    setPin(pasted);
+                  }}
+                  placeholder="123456"
                   className="w-full pl-9 pr-10 py-2 border border-slate-300 rounded-lg text-xs font-mono tracking-widest focus:ring-1 focus:ring-decorm-500 focus:border-decorm-500 bg-white"
                 />
                 <button

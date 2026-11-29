@@ -18,7 +18,7 @@ describe('Permissions & RBAC Rules (Unit Tests)', () => {
     expect(canExecuteAction('finanzas', 'novedades.upsert')).toBe(true);
     expect(canExecuteAction('finanzas', 'boletas.data')).toBe(true);
 
-    // Asistente / Ventas (Daniela con CRUD completo de empleados)
+    // Asistente / Ventas (Daniela con CRUD: crear y editar, pero SIN baja/eliminar)
     expect(canExecuteAction('asistente', 'novedades.upsert')).toBe(true);
     expect(canExecuteAction('asistente', 'boletas.data')).toBe(true);
     expect(canExecuteAction('asistente', 'boletas.marcarEntregada')).toBe(true);
@@ -26,10 +26,12 @@ describe('Permissions & RBAC Rules (Unit Tests)', () => {
     expect(canExecuteAction('asistente', 'planilla.setEstado')).toBe(false); // No puede cambiar estado
     expect(canExecuteAction('asistente', 'empleados.create')).toBe(true);
     expect(canExecuteAction('asistente', 'empleados.update')).toBe(true);
-    expect(canExecuteAction('asistente', 'empleados.baja')).toBe(true);
+    expect(canExecuteAction('asistente', 'empleados.baja')).toBe(false); // No puede eliminar
     expect(canExecuteAction('ventas', 'empleados.create')).toBe(true);
     expect(canExecuteAction('ventas', 'empleados.update')).toBe(true);
-    expect(canExecuteAction('ventas', 'empleados.baja')).toBe(true);
+    expect(canExecuteAction('ventas', 'empleados.baja')).toBe(false); // No puede eliminar
+    expect(canExecuteAction('owner', 'empleados.baja')).toBe(true); // Manuel sí puede
+    expect(canExecuteAction('finanzas', 'empleados.baja')).toBe(true); // Rocío sí puede
 
     // Admin Tech
     expect(canExecuteAction('admin_tech', 'log.list')).toBe(true);
@@ -57,13 +59,25 @@ describe('Permissions & RBAC Rules (Unit Tests)', () => {
     expect(canTransitionEstado('finanzas', 'Cerrada', 'Borrador')).toBe(false);
   });
 
-  it('Valida enmascaramiento de salarios y datos sensibles según rol', () => {
+  it('Valida visualización de salarios y datos sensibles según rol', () => {
     expect(canRoleViewSalaries('owner')).toBe(true);
+    expect(canRoleViewSalaries('Owner')).toBe(true); // Normalización mayúsculas
     expect(canRoleViewSalaries('finanzas')).toBe(true);
-    expect(canRoleViewSalaries('asistente')).toBe(false); // Daniela no ve salarios
+    expect(canRoleViewSalaries('asistente')).toBe(true); // Daniela ve salarios al mismo nivel
+    expect(canRoleViewSalaries('Ventas')).toBe(true); // Daniela con mayúscula en Google Sheets
     expect(canRoleViewSalaries('admin_tech')).toBe(false);
 
     expect(maskDui('02345678-9')).toBe('****-78-9');
     expect(maskDui('')).toBe('••••-••••');
+  });
+
+  it('Valida sanitización y seguridad de PIN estrictamente numérico', () => {
+    // Simula filtrado de entrada de PIN ante texto malicioso o letras (ej: "czxczczc")
+    const sanitizePin = (input: string) => input.replace(/\D/g, '').slice(0, 6);
+
+    expect(sanitizePin('czxczczc')).toBe(''); // Letras rechazadas al 100%
+    expect(sanitizePin('123456')).toBe('123456'); // PIN válido aceptado
+    expect(sanitizePin('12a3b4c5d6e7')).toBe('123456'); // Letras purgadas y truncado a 6 dígitos
+    expect(sanitizePin('987654321')).toBe('987654'); // Truncado a longitud máxima
   });
 });

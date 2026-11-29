@@ -4,12 +4,12 @@ import { useAuth } from '../../context/AuthContext';
 import { NovedadPeriodo } from '../../types/payroll.types';
 import { Copy, CheckCircle2, Clock, AlertCircle, Minus, ArrowRight } from 'lucide-react';
 import { round2 } from '../../domain/calcEngine';
-import { formatCurrency } from '../../domain/permissions';
+import { formatCurrency, canRoleViewSalaries } from '../../domain/permissions';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 export const FastEditableGrid: React.FC = () => {
-  const { user, maskSalaries } = useAuth();
+  const { user } = useAuth();
   const {
     periodoActual,
     periodos,
@@ -106,7 +106,7 @@ export const FastEditableGrid: React.FC = () => {
     await copiarNovedadesAnterior('2026-10-Q2');
   };
 
-  const canSeeSalaries = (user?.role === 'owner' || user?.role === 'finanzas') && !maskSalaries;
+  const canSeeSalaries = user ? canRoleViewSalaries(user.role) : false;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col overflow-hidden">

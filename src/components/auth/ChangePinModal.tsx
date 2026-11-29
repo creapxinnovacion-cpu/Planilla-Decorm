@@ -107,10 +107,25 @@ export const ChangePinModal: React.FC<ChangePinModalProps> = ({ isOpen, onClose 
                 <input
                   type="password"
                   required
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   maxLength={6}
                   value={newPin}
-                  onChange={(e) => setNewPin(e.target.value)}
-                  placeholder="ej: 12356"
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    setNewPin(clean);
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      !/^\d$/.test(e.key) &&
+                      !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key) &&
+                      !e.ctrlKey &&
+                      !e.metaKey
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  placeholder="ej: 123456"
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono tracking-widest text-center text-sm focus:ring-1 focus:ring-decorm-500"
                 />
               </div>
@@ -120,9 +135,24 @@ export const ChangePinModal: React.FC<ChangePinModalProps> = ({ isOpen, onClose 
                 <input
                   type="password"
                   required
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   maxLength={6}
                   value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value)}
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    setConfirmPin(clean);
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      !/^\d$/.test(e.key) &&
+                      !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key) &&
+                      !e.ctrlKey &&
+                      !e.metaKey
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
                   placeholder="repetir PIN"
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono tracking-widest text-center text-sm focus:ring-1 focus:ring-decorm-500"
                 />

@@ -31,6 +31,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'empleados.list',
     'empleados.create',
     'empleados.update',
+    'empleados.baja',
     'periodos.list',
     'periodos.open',
     'novedades.list',
@@ -57,7 +58,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'empleados.list',
     'empleados.create',
     'empleados.update',
-    'empleados.baja',
     'periodos.list',
     'novedades.list',
     'novedades.upsert',
@@ -73,7 +73,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'empleados.list',
     'empleados.create',
     'empleados.update',
-    'empleados.baja',
     'periodos.list',
     'novedades.list',
     'novedades.upsert',
@@ -112,19 +111,23 @@ export const TRANSICIONES_PERMITIDAS: Record<string, UserRole[]> = {
   'Cerrada->Borrador': ['owner'],
 };
 
-export function canExecuteAction(role: UserRole, action: string): boolean {
-  const permissions = ROLE_PERMISSIONS[role] || [];
+export function canExecuteAction(role: UserRole | string, action: string): boolean {
+  const normalizedRole = String(role || '').toLowerCase().trim() as UserRole;
+  const permissions = ROLE_PERMISSIONS[normalizedRole] || [];
   return permissions.includes(action);
 }
 
-export function canTransitionEstado(role: UserRole, fromEstado: PeriodoEstado, toEstado: PeriodoEstado): boolean {
+export function canTransitionEstado(role: UserRole | string, fromEstado: PeriodoEstado, toEstado: PeriodoEstado): boolean {
   const key = `${fromEstado}->${toEstado}`;
   const roles = TRANSICIONES_PERMITIDAS[key] || [];
-  return roles.includes(role);
+  const normalizedRole = String(role || '').toLowerCase().trim() as UserRole;
+  return roles.includes(normalizedRole);
 }
 
-export function canRoleViewSalaries(role: UserRole): boolean {
-  return role === 'owner' || role === 'finanzas';
+export function canRoleViewSalaries(role: UserRole | string): boolean {
+  const normalizedRole = String(role || '').toLowerCase().trim();
+  // Daniela (ventas/asistente), Manuel (owner) y Rocío (finanzas) ven salarios completos
+  return ['owner', 'finanzas', 'ventas', 'asistente'].includes(normalizedRole);
 }
 
 export function maskDui(dui: string): string {

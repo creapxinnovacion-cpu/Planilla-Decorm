@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { usePayroll } from '../../context/PayrollContext';
 import {
-  Eye,
-  EyeOff,
   LogOut,
   RefreshCw,
   Building2,
@@ -33,7 +31,7 @@ export function formatPeriodoLabel(periodo: string): string {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActiveTab }) => {
-  const { user, maskSalaries, toggleMaskSalaries, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { periodoActual, setPeriodoActual, periodos, refreshAll, isLoading } = usePayroll();
   const [changePinOpen, setChangePinOpen] = useState<boolean>(false);
 
@@ -124,13 +122,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
             {/* Actions & User State */}
             <div className="flex items-center space-x-2 shrink-0">
               {/* Friendly Period Selector */}
-              <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg px-2 py-1.5 text-xs border border-slate-200">
+              <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5 text-xs border border-slate-200">
                 <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 <select
                   aria-label="Seleccionar quincena"
                   value={periodoActual}
                   onChange={(e) => setPeriodoActual(e.target.value)}
-                  className="bg-transparent border-none text-xs font-semibold text-slate-800 focus:ring-0 cursor-pointer pr-1 py-0"
+                  className="bg-transparent border-0 outline-none text-xs font-semibold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer py-0 px-1"
                 >
                   {periodos.map((p) => (
                     <option key={p.periodo} value={p.periodo}>
@@ -143,25 +141,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
                 </span>
               </div>
 
-              {/* Privacy Masking Toggle */}
-              <button
-                onClick={toggleMaskSalaries}
-                aria-label={maskSalaries ? 'Mostrar montos' : 'Enmascarar salarios para reunión o proyección'}
-                title={maskSalaries ? 'Mostrar montos' : 'Enmascarar salarios (Modo Privacidad ••••)'}
-                className={`p-2 rounded-lg border text-sm flex items-center transition-all ${maskSalaries
-                  ? 'bg-amber-50 border-amber-300 text-amber-700 ring-2 ring-amber-200'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-              >
-                {maskSalaries ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-
               {/* Refresh */}
               <button
                 onClick={refreshAll}
                 disabled={isLoading}
                 aria-label="Sincronizar datos"
-                title="Sincronizando"
+                title="Sincronizar datos con servidor"
                 className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-decorm-600' : ''}`} />

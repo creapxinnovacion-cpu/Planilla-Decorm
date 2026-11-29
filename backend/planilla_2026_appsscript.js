@@ -73,7 +73,7 @@ const PERMISSIONS = {
   ],
   finanzas: [
     'auth.me', 'auth.logout', 'auth.changePin',
-    'empleados.list', 'empleados.create', 'empleados.update',
+    'empleados.list', 'empleados.create', 'empleados.update', 'empleados.baja',
     'periodos.list', 'periodos.open',
     'novedades.list', 'novedades.upsert', 'novedades.batch', 'novedades.copiarAnterior',
     'planilla.calcular', 'planilla.get', 'planilla.setEstado',
@@ -85,7 +85,7 @@ const PERMISSIONS = {
   ],
   ventas: [
     'auth.me', 'auth.logout',
-    'empleados.list', 'empleados.create', 'empleados.update', 'empleados.baja',
+    'empleados.list', 'empleados.create', 'empleados.update',
     'periodos.list',
     'novedades.list', 'novedades.upsert', 'novedades.batch', 'novedades.copiarAnterior',
     'planilla.calcular', 'planilla.get', 'planilla.setEstado',
@@ -95,7 +95,7 @@ const PERMISSIONS = {
   asistente: [
     'auth.me', 'auth.logout',
     // auth.changePin explícitamente omitido -> devuelve FORBIDDEN para Daniela
-    'empleados.list', 'empleados.create', 'empleados.update', 'empleados.baja',
+    'empleados.list', 'empleados.create', 'empleados.update',
     'periodos.list',
     'novedades.list', 'novedades.upsert', 'novedades.batch', 'novedades.copiarAnterior',
     'planilla.calcular', 'planilla.get',
@@ -351,17 +351,18 @@ const AuthService = {
     });
 
     const exp = now + TOKEN_TTL_MS;
+    const roleNormalized = String(userRow.role || '').toLowerCase().trim();
     const tokenPayload = {
       userId: userRow.user_id,
       username: userRow.username,
       nombre: userRow.nombre,
-      role: userRow.role,
+      role: roleNormalized,
       iat: now,
       exp: exp
     };
     const token = signToken_(tokenPayload);
 
-    LogRepo.write(userRow.user_id, 'auth.login.ok', null, { role: userRow.role });
+    LogRepo.write(userRow.user_id, 'auth.login.ok', null, { role: roleNormalized });
 
     return {
       token: token,
@@ -370,10 +371,10 @@ const AuthService = {
         userId: userRow.user_id,
         username: userRow.username,
         nombre: userRow.nombre,
-        role: userRow.role,
-        permissions: PERMISSIONS[userRow.role] || [],
-        canViewAmounts: Authz.canViewAmounts(userRow.role),
-        canChangePin: Authz.canChangePin(userRow.role)
+        role: roleNormalized,
+        permissions: PERMISSIONS[roleNormalized] || [],
+        canViewAmounts: Authz.canViewAmounts(roleNormalized),
+        canChangePin: Authz.canChangePin(roleNormalized)
       }
     };
   },

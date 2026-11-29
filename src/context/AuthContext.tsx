@@ -40,7 +40,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (savedToken) {
           const res = await AppsScriptClient.execute<UserSession>('auth.me');
           if (res.ok && res.data) {
-            setUser(res.data);
+            const normUser: UserSession = {
+              ...res.data,
+              role: String(res.data.role || '').toLowerCase().trim() as UserRole,
+            };
+            setUser(normUser);
             setToken(savedToken);
           } else {
             AppsScriptClient.setToken(null);
@@ -69,7 +73,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const data = res.data;
         AppsScriptClient.setToken(data.token);
         setToken(data.token);
-        setUser(data.user);
+        const normUser: UserSession = {
+          ...data.user,
+          role: String(data.user.role || '').toLowerCase().trim() as UserRole,
+        };
+        setUser(normUser);
         setIsLoading(false);
         return true;
       } else {
