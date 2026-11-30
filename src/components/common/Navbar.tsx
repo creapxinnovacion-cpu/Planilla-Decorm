@@ -124,17 +124,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActi
               {/* Friendly Period Selector */}
               <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5 text-xs border border-slate-200">
                 <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">Quincena:</span>
                 <select
-                  aria-label="Seleccionar quincena"
+                  aria-label="Seleccionar quincena de nómina"
                   value={periodoActual}
                   onChange={(e) => setPeriodoActual(e.target.value)}
                   className="bg-transparent border-0 outline-none text-xs font-semibold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer py-0 px-1"
                 >
-                  {periodos.map((p) => (
-                    <option key={p.periodo} value={p.periodo}>
-                      {formatPeriodoLabel(p.periodo)}
-                    </option>
-                  ))}
+                  {periodos.length > 0 ? (
+                    periodos.map((p) => (
+                      <option key={p.periodo} value={p.periodo}>
+                        {formatPeriodoLabel(p.periodo)}
+                      </option>
+                    ))
+                  ) : (
+                    <option value={periodoActual}>{formatPeriodoLabel(periodoActual)}</option>
+                  )}
                 </select>
                 <span className="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded font-bold uppercase">
                   {estadoActual}

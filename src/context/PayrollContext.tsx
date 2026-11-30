@@ -39,10 +39,16 @@ interface PayrollContextType {
 
 const PayrollContext = createContext<PayrollContextType | undefined>(undefined);
 
+const DEFAULT_PERIODOS_INIT: PeriodoNomina[] = [
+  { periodo: '2026-11-Q1', estado: 'Borrador', fecha_pago: '2026-11-15', creado_por: 'sistema', creado_en: '2026-11-01' },
+  { periodo: '2026-10-Q2', estado: 'Cerrada', fecha_pago: '2026-10-31', creado_por: 'sistema', creado_en: '2026-10-16' },
+  { periodo: '2026-10-Q1', estado: 'Cerrada', fecha_pago: '2026-10-15', creado_por: 'sistema', creado_en: '2026-10-01' },
+];
+
 export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [periodoActual, setPeriodoActual] = useState<string>('2026-11-Q1');
-  const [periodos, setPeriodos] = useState<PeriodoNomina[]>([]);
+  const [periodos, setPeriodos] = useState<PeriodoNomina[]>(DEFAULT_PERIODOS_INIT);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [novedades, setNovedades] = useState<NovedadPeriodo[]>([]);
   const [calculados, setCalculados] = useState<CalculoEmpleado[]>([]);
