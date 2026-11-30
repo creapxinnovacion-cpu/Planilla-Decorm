@@ -11,6 +11,13 @@ import {
 import { AppsScriptClient } from '../services/appsScriptClient';
 import { useAuth } from './AuthContext';
 
+import {
+  getCurrentQuincena,
+  generatePeriodosHastaMesActual,
+  filterPeriodosHastaMesActual,
+  getPeriodoAnterior,
+} from '../domain/periods';
+
 interface PayrollContextType {
   periodoActual: string;
   setPeriodoActual: (p: string) => void;
@@ -25,7 +32,7 @@ interface PayrollContextType {
   error: string | null;
   refreshAll: () => Promise<void>;
   upsertNovedad: (nov: Partial<NovedadPeriodo>) => Promise<boolean>;
-  copiarNovedadesAnterior: (periodoOrigen: string) => Promise<boolean>;
+  copiarNovedadesAnterior: (periodoOrigen?: string) => Promise<boolean>;
   calcularPlanilla: () => Promise<boolean>;
   cambiarEstado: (nuevoEstado: PeriodoEstado, comentario?: string) => Promise<boolean>;
   marcarBoletaEntregada: (idEmpleado: string) => Promise<boolean>;
@@ -39,15 +46,12 @@ interface PayrollContextType {
 
 const PayrollContext = createContext<PayrollContextType | undefined>(undefined);
 
-const DEFAULT_PERIODOS_INIT: PeriodoNomina[] = [
-  { periodo: '2026-11-Q1', estado: 'Borrador', fecha_pago: '2026-11-15', creado_por: 'sistema', creado_en: '2026-11-01' },
-  { periodo: '2026-10-Q2', estado: 'Cerrada', fecha_pago: '2026-10-31', creado_por: 'sistema', creado_en: '2026-10-16' },
-  { periodo: '2026-10-Q1', estado: 'Cerrada', fecha_pago: '2026-10-15', creado_por: 'sistema', creado_en: '2026-10-01' },
-];
+const DEFAULT_PERIODOS_INIT: PeriodoNomina[] = generatePeriodosHastaMesActual(new Date());
+const DEFAULT_PERIODO_ACTUAL = getCurrentQuincena(new Date());
 
 export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [periodoActual, setPeriodoActual] = useState<string>('2026-11-Q1');
+  const [periodoActual, setPeriodoActual] = useState<string>(DEFAULT_PERIODO_ACTUAL);
   const [periodos, setPeriodos] = useState<PeriodoNomina[]>(DEFAULT_PERIODOS_INIT);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [novedades, setNovedades] = useState<NovedadPeriodo[]>([]);
@@ -63,10 +67,11 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsLoading(true);
     setError(null);
     try {
-      // 1. Periodos
+      // 1. Periodos (Filtrados para que no sobrepasen el mes actual)
       const pRes = await AppsScriptClient.execute<PeriodoNomina[]>('periodos.list');
       if (pRes.ok && pRes.data) {
-        setPeriodos(pRes.data);
+        const validos = filterPeriodosHastaMesActual(pRes.data);
+        setPeriodos(validos.length > 0 ? validos : generatePeriodosHastaMesActual());
       }
 
       // 2. Empleados
@@ -116,10 +121,11 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  const copiarNovedadesAnterior = async (periodoOrigen: string): Promise<boolean> => {
+  const copiarNovedadesAnterior = async (periodoOrigen?: string): Promise<boolean> => {
+    const origen = periodoOrigen || getPeriodoAnterior(periodoActual);
     const res = await AppsScriptClient.execute('novedades.copiarAnterior', {
       periodoDestino: periodoActual,
-      periodoOrigen,
+      periodoOrigen: origen,
     });
     if (res.ok) {
       await refreshAll();

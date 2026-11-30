@@ -5,6 +5,7 @@ import { NovedadPeriodo } from '../../types/payroll.types';
 import { Copy, CheckCircle2, Clock, AlertCircle, Minus, ArrowRight } from 'lucide-react';
 import { round2 } from '../../domain/calcEngine';
 import { formatCurrency, canRoleViewSalaries } from '../../domain/permissions';
+import { getPeriodoAnterior } from '../../domain/periods';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -103,7 +104,8 @@ export const FastEditableGrid: React.FC = () => {
     if (!window.confirm(`¿Copiar la plantilla base de la quincena anterior hacia ${periodoActual}?`)) {
       return;
     }
-    await copiarNovedadesAnterior('2026-10-Q2');
+    const ant = getPeriodoAnterior(periodoActual);
+    await copiarNovedadesAnterior(ant);
   };
 
   const canSeeSalaries = user ? canRoleViewSalaries(user.role) : false;

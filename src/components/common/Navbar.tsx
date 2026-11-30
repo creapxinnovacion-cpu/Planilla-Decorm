@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AppsScriptClient } from '../../services/appsScriptClient';
 import { ChangePinModal } from '../auth/ChangePinModal';
+import { formatPeriodoLabel } from '../../domain/periods';
 
 interface NavbarProps {
   onOpenConfig: () => void;
@@ -19,16 +20,7 @@ interface NavbarProps {
   setActiveTab: (tab: string) => void;
 }
 
-export function formatPeriodoLabel(periodo: string): string {
-  // Ej: "2026-11-Q1" -> "1ª quincena nov 2026"
-  const match = periodo.match(/^(\d{4})-(\d{2})-Q([12])$/);
-  if (!match) return periodo;
-  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const monthIdx = parseInt(match[2], 10) - 1;
-  const quincena = match[3] === '1' ? '1ª quincena' : '2ª quincena';
-  const mesNombre = meses[monthIdx] || match[2];
-  return `${quincena} ${mesNombre} ${match[1]}`;
-}
+export { formatPeriodoLabel };
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenConfig, activeTab, setActiveTab }) => {
   const { user, logout } = useAuth();

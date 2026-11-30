@@ -387,11 +387,32 @@ export class MockAppsScriptBackend {
   private empleados: Empleado[] = JSON.parse(JSON.stringify(SEED_EMPLEADOS));
   private periodos: PeriodoNomina[] = [
     {
+      periodo: '2026-11-Q2',
+      estado: 'Borrador',
+      fecha_pago: '2026-11-30',
+      creado_por: 'rocio',
+      creado_en: '2026-11-16T08:00:00.000Z',
+    },
+    {
       periodo: '2026-11-Q1',
       estado: 'Borrador',
       fecha_pago: '2026-11-15',
       creado_por: 'rocio',
       creado_en: '2026-11-01T08:00:00.000Z',
+    },
+    {
+      periodo: '2026-10-Q2',
+      estado: 'Cerrada',
+      fecha_pago: '2026-10-31',
+      creado_por: 'rocio',
+      creado_en: '2026-10-16T08:00:00.000Z',
+    },
+    {
+      periodo: '2026-10-Q1',
+      estado: 'Cerrada',
+      fecha_pago: '2026-10-15',
+      creado_por: 'rocio',
+      creado_en: '2026-10-01T08:00:00.000Z',
     },
   ];
   private novedades: Map<string, NovedadPeriodo> = new Map();
@@ -441,6 +462,7 @@ export class MockAppsScriptBackend {
   ];
 
   constructor() {
+    this.seedNovedades('2026-11-Q2');
     this.seedNovedades('2026-11-Q1');
   }
 
